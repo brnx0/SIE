@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MatricularAlunoAeeModal from '@/components/turma-aee/MatricularAlunoAeeModal.vue';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/composables/useToast';
 import { Loader2, RefreshCw, School, Trash2, UserPlus } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 
@@ -26,6 +27,11 @@ const alunos  = ref<AlunoAlocado[]>([]);
 const loading = ref(true);
 const removing = ref<number | null>(null);
 const modalOpen = ref(false);
+const { push } = useToast();
+
+// Token do cookie (sempre atual); a <meta csrf-token> fica velha após troca de sessão no Inertia.
+const xsrf = () =>
+    decodeURIComponent(document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
 
 const load = async () => {
     loading.value = true;
@@ -41,11 +47,17 @@ const desmatricular = async (a: AlunoAlocado) => {
     if (!confirm(`Remover ${a.aln_nome} desta turma AEE?`)) return;
     removing.value = a.tma_id;
     try {
-        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
-        await fetch(`/api/turmas-aee/${props.turId}/alunos/${a.tma_id}`, {
+        const r = await fetch(`/api/turmas-aee/${props.turId}/alunos/${a.tma_id}`, {
             method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            headers: { 'X-XSRF-TOKEN': xsrf(), 'Accept': 'application/json' },
         });
+        if (!r.ok) {
+            const body = await r.json().catch(() => ({}));
+            push('error', body?.message ?? 'Erro ao remover aluno da turma.');
+            return;
+        }
+        push('success', 'Aluno removido da turma.');
         await load();
     } finally {
         removing.value = null;

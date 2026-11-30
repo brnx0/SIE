@@ -180,7 +180,7 @@ const matriculados = computed(() => props.initial?.total_matriculados ?? 0);
             <TabsList v-if="mode === 'edit'">
                 <TabsTrigger value="dados" :has-error="Object.keys(form.errors).length > 0">Cadastro</TabsTrigger>
                 <TabsTrigger value="alunos">Alunos Alocados</TabsTrigger>
-                <TabsTrigger value="professores">Alocação de Professores</TabsTrigger>
+                <TabsTrigger value="professores">Docentes</TabsTrigger>
                 <TabsTrigger value="atendimentos">Atendimentos Oferecidos</TabsTrigger>
             </TabsList>
 

@@ -7,6 +7,10 @@ import { computed, ref, watch } from 'vue';
 
 const { push: pushToast } = useToast();
 
+// Token do cookie (sempre atual); a <meta csrf-token> fica velha após troca de sessão no Inertia.
+const xsrf = () =>
+    decodeURIComponent(document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+
 interface Saude {
     als_fl_pcd: boolean;
     als_fl_altas_habilidades: boolean;
@@ -97,12 +101,12 @@ const confirmar = async () => {
     processing.value = true;
     erro.value = null;
     try {
-        const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
         const r = await fetch(`/api/turmas-aee/${props.turId}/alunos`, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrf,
+                'X-XSRF-TOKEN': xsrf(),
                 'Accept': 'application/json',
             },
             body: JSON.stringify({ aln_id: selecionado.value.aln_id }),
