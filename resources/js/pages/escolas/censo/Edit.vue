@@ -13,7 +13,9 @@ const props = defineProps<{
 }>();
 
 // Nível 2 (somente leitura) na tela /escolas → formulário desabilitado, sem salvar.
-const { isReadOnly } = usePermissao();
+// Exceção: perfil Matrícula/Censo edita o censo (espelha PermissaoTela::permiteCensoEscola).
+const { isReadOnly, hasRole } = usePermissao();
+const readonly = computed(() => isReadOnly.value && !hasRole('matricula_censo'));
 
 const escolaNome = computed(() => props.escola.esc_apelido || props.escola.esc_nome);
 
@@ -34,7 +36,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400">{{ escolaNome }}</p>
             </div>
-            <CensoEscolarForm :escola="escola" :censo="censo" :readonly="isReadOnly" />
+            <CensoEscolarForm :escola="escola" :censo="censo" :readonly="readonly" />
         </div>
     </AppLayout>
 </template>

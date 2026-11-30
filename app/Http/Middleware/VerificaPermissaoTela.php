@@ -36,6 +36,10 @@ class VerificaPermissaoTela
             if (PermissaoTela::permiteComposicaoTurma($request->user(), $request)) {
                 return $next($request);
             }
+            // Exceção: perfil Matrícula/Censo edita só a aba Censo da escola.
+            if (PermissaoTela::permiteCensoEscola($request->user(), $request)) {
+                return $next($request);
+            }
             abort(403, 'Acesso somente leitura: perfil não pode alterar esta tela.');
         }
 

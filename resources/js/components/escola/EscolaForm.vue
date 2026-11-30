@@ -42,7 +42,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { usePermissao } from '@/composables/usePermissao';
 import { useErrorFocus } from '@/composables/useErrorFocus';
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, hasRole } = usePermissao();
 const { focusFirstError } = useErrorFocus();
 
 const props = defineProps<{
@@ -60,6 +60,10 @@ const page = usePage<SharedData>();
 // (o olho na listagem abre assim). readonly = sem permissão de edição OU view.
 const viewMode = computed(() => new URLSearchParams(page.url.split('?')[1] ?? '').get('view') === '1');
 const readonly = computed(() => isReadOnly.value || viewMode.value);
+// Perfil Matrícula/Censo: escola somente-leitura, mas a aba Censo é editável
+// (espelha PermissaoTela::permiteCensoEscola no backend).
+const censoPorPerfil = computed(() => isReadOnly.value && hasRole('matricula_censo'));
+const readonlyCenso = computed(() => viewMode.value || (isReadOnly.value && !censoPorPerfil.value));
 
 const DEFAULT_PARAMS: SystemParams = {
     nome_pessoa_caixa_alta: true,
@@ -210,7 +214,8 @@ watch(
     },
 );
 
-const activeTab = ref<TabId>('identificacao');
+// Quem só pode editar o censo cai direto na aba Censo (fora do modo consulta).
+const activeTab = ref<TabId>(props.mode === 'edit' && censoPorPerfil.value && !viewMode.value ? 'censo' : 'identificacao');
 
 const tabHasError = (tab: TabId): boolean => {
     const fields = TAB_FIELDS[tab];
@@ -356,7 +361,7 @@ const isLast = computed(() => activeTab.value === TABS.value[TABS.value.length -
                 <span v-if="viewMode && !isReadOnly" class="text-xs font-medium text-muted-foreground">
                     Modo consulta
                 </span>
-                <Link v-if="viewMode && !isReadOnly" :href="`/escolas/${initial?.esc_id}/edit`">
+                <Link v-if="viewMode && (!isReadOnly || censoPorPerfil)" :href="`/escolas/${initial?.esc_id}/edit`">
                     <Button type="button" class="bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400">
                         <Pencil class="mr-2 size-4" /> Editar
                     </Button>
@@ -814,15 +819,18 @@ const isLast = computed(() => activeTab.value === TABS.value[TABS.value.length -
                 />
             </TabsContent>
 
-            <!-- Aba 5: Censo (apenas modo edição) -->
+        </fieldset>
+
+            <!-- Aba 5: Censo (apenas modo edição) — fora do fieldset da escola:
+                 o perfil Matrícula/Censo edita aqui mesmo com a escola travada. -->
+            <fieldset :disabled="readonlyCenso" class="contents">
             <TabsContent v-if="mode === 'edit' && initial" value="censo">
                 <EscolaCensoTab
                     :esc-id="initial.esc_id"
                     :censo="censo ?? null"
                 />
             </TabsContent>
-
-        </fieldset>
+            </fieldset>
         </Tabs>
 
         <!-- Navegação entre abas -->

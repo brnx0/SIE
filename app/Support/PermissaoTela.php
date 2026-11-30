@@ -139,6 +139,24 @@ class PermissaoTela
     }
 
     /**
+     * Roles que editam a aba Censo da escola (escolas/{id}/censo/*) mesmo tendo
+     * nível 2 em /escolas — os demais dados da escola seguem somente-leitura.
+     */
+    public const ROLES_CENSO_ESCOLA = ['matricula_censo'];
+
+    /**
+     * True quando a request é uma escrita no censo da escola
+     * (`escolas/{id}/censo` ou abaixo) e o usuário é role de censo.
+     */
+    public static function permiteCensoEscola(?User $user, Request $request): bool
+    {
+        if (! $user || ! $user->hasAnyRole(self::ROLES_CENSO_ESCOLA)) return false;
+        if (self::resolverTela($request->path()) !== '/escolas') return false;
+
+        return (bool) preg_match('#^escolas/\d+/censo(/|$)#', trim($request->path(), '/'));
+    }
+
+    /**
      * Mapa { rota => nivelEfetivo } das telas com nível ≥ 1 (consumo frontend/sidebar).
      */
     public static function mapaParaUsuario(?User $user): array
