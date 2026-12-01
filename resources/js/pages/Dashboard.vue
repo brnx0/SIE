@@ -106,7 +106,7 @@ const recortes = computed(() => {
     const v = props.visao;
     if (!v) return [];
     return ([
-        { key: 'por_segmento', label: 'Segmento' },
+        { key: 'por_segmento', label: 'Etapa de Ensino' },
         { key: 'por_escola', label: 'Escola' },
         { key: 'por_turno', label: 'Turno' },
     ] as { key: Recorte; label: string }[]).filter((r) => {

@@ -430,10 +430,17 @@ const tabForErrorKey = (key: string): 'dados' | 'saude' =>
     key.startsWith('saude.') ? 'saude' : 'dados';
 
 // chave do erro → id do input (remove prefixo aluno./saude.)
+// Busca SEMPRE dentro do modal: o shell de abas mantém outras telas montadas
+// (ex.: cadastro de Aluno) com os mesmos ids — getElementById pegaria o campo
+// escondido de lá e o foco não iria a lugar nenhum.
+const noModal = (id: string): HTMLElement | null =>
+    Array.from(document.querySelectorAll<HTMLElement>(`[id="${CSS.escape(id)}"]`))
+        .find((e) => !!e.closest('[role="dialog"]')) ?? null;
+
 const elForErrorKey = (key: string): HTMLElement | null => {
     const id = key.replace(/^aluno\.|^saude\./, '');
-    return document.getElementById(id)
-        ?? (id.endsWith('_tipo') ? document.getElementById(id.replace(/_tipo$/, '')) : null);
+    return noModal(id)
+        ?? (id.endsWith('_tipo') ? noModal(id.replace(/_tipo$/, '')) : null);
 };
 
 const focusFirstError = async () => {
@@ -447,7 +454,9 @@ const focusFirstError = async () => {
 
     await nextTick();
 
+    // Filiação sem nome e sem tipo: foca o nome (o Mãe/Pai vem antes no DOM).
     const els = targetKeys
+        .filter((k) => !(k.endsWith('_tipo') && targetKeys.includes(k.replace(/_tipo$/, ''))))
         .map(elForErrorKey)
         .filter((e): e is HTMLElement => !!e);
     if (!els.length) return;
@@ -734,7 +743,7 @@ const selectClass = 'flex h-10 w-full rounded-md border border-input bg-backgrou
                                     <FormLabel for="aln_filiacao_1" :required="true">Filiação 1</FormLabel>
                                     <div class="flex items-center gap-4 text-sm">
                                         <label class="flex cursor-pointer items-center gap-1.5">
-                                            <input type="radio" v-model="formAluno.aln_filiacao_1_tipo" value="MAE" class="accent-brand-600" />
+                                            <input id="aln_filiacao_1_tipo" type="radio" v-model="formAluno.aln_filiacao_1_tipo" value="MAE" class="accent-brand-600" />
                                             Mãe
                                         </label>
                                         <label class="flex cursor-pointer items-center gap-1.5">
@@ -753,7 +762,7 @@ const selectClass = 'flex h-10 w-full rounded-md border border-input bg-backgrou
                                     <FormLabel for="aln_filiacao_2">Filiação 2</FormLabel>
                                     <div class="flex items-center gap-4 text-sm">
                                         <label class="flex cursor-pointer items-center gap-1.5">
-                                            <input type="radio" v-model="formAluno.aln_filiacao_2_tipo" value="MAE" class="accent-brand-600" />
+                                            <input id="aln_filiacao_2_tipo" type="radio" v-model="formAluno.aln_filiacao_2_tipo" value="MAE" class="accent-brand-600" />
                                             Mãe
                                         </label>
                                         <label class="flex cursor-pointer items-center gap-1.5">
@@ -805,6 +814,7 @@ const selectClass = 'flex h-10 w-full rounded-md border border-input bg-backgrou
                             <div class="grid gap-1.5">
                                 <FormLabel for="aln_mun_id_nasc" :required="true">Município de Nascimento</FormLabel>
                                 <MunicipioCombobox
+                                    id="aln_mun_id_nasc"
                                     :model-value="formAluno.aln_mun_id_nasc"
                                     :initial="municipioNascimentoInicial"
                                     :invalid="!!err('aluno.aln_mun_id_nasc')"
@@ -849,6 +859,7 @@ const selectClass = 'flex h-10 w-full rounded-md border border-input bg-backgrou
                             <div class="grid gap-1.5 sm:col-span-3">
                                 <FormLabel for="aln_mun_id_resid">Cidade (município de residência)</FormLabel>
                                 <MunicipioCombobox
+                                    id="aln_mun_id_resid"
                                     :model-value="formAluno.aln_mun_id_resid"
                                     :initial="municipioResidenciaSelecionado"
                                     :invalid="!!err('aluno.aln_mun_id_resid')"

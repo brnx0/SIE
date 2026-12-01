@@ -9,6 +9,8 @@ const props = defineProps<{
     initial?: Municipio | null;
     placeholder?: string;
     invalid?: boolean;
+    /** id do botão do campo: permite levar o foco até ele em erro de validação (useErrorFocus). */
+    id?: string;
 }>();
 
 const emit = defineEmits<{
@@ -81,6 +83,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', handleOutside));
 <template>
     <div ref="wrapper" class="relative">
         <button
+            :id="id"
             type="button"
             :class="[
                 'flex h-10 w-full items-center justify-between rounded-md border bg-background px-3 py-2 text-sm shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
