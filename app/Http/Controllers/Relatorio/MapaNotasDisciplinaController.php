@@ -42,7 +42,7 @@ class MapaNotasDisciplinaController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 
@@ -70,7 +70,7 @@ class MapaNotasDisciplinaController extends Controller
             ->tap(fn ($q) => \App\Support\DisciplinasTurma::restringir($q, (int) $turId));
 
         // Professor: só as disciplinas que leciona nesta turma.
-        if (! $user->isAdmin() && ! UserAccess::acessoPorEscola($user)) {
+        if (! UserAccess::semFiltroLotacao($user) && ! UserAccess::acessoPorEscola($user)) {
             $funId = (int) $user->fun_id;
             if (! $funId) {
                 return response()->json([]);
@@ -287,7 +287,7 @@ class MapaNotasDisciplinaController extends Controller
     protected function autorizarDisciplina(int $turId, int $disId): void
     {
         $user = auth()->user();
-        if ($user->isAdmin() || UserAccess::acessoPorEscola($user)) {
+        if (UserAccess::semFiltroLotacao($user) || UserAccess::acessoPorEscola($user)) {
             return;
         }
 

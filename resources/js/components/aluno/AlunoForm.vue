@@ -458,13 +458,13 @@ const handleErrors = (errors: Record<string, string>) => {
     goToFirstErrorTab();
 };
 
-const { isReadOnly, hasRole } = usePermissao();
+const { isReadOnly, podeVer } = usePermissao();
 const { viewMode, readonly } = useViewMode();
 
 // ── Histórico Escolar / Certificado ─────────────────────────────────────────
 const podeEmitirHistorico = computed(() =>
     props.mode === 'edit' && !!props.initial?.aln_id &&
-    (hasRole('admin') || hasRole('secretaria_escola') || hasRole('diretor')),
+    podeVer('/secretaria/historico-escolar'),
 );
 // Botão abre o modal de LANÇAMENTO MANUAL do histórico. A emissão do PDF fica
 // em Relatórios → Secretaria.

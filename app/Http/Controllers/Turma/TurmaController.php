@@ -65,7 +65,7 @@ class TurmaController extends Controller
             ),
             'anosLetivos' => $anosLetivos,
             'escolas'     => UserAccess::escolasVisiveis($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'  => UserAccess::escolaDefault($user),
         ]);
     }
@@ -117,7 +117,7 @@ class TurmaController extends Controller
         return Inertia::render('turmas/Create', [
             'anosLetivos' => AnoLetivo::paraCadastro()->orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'  => UserAccess::escolaDefault($user),
         ]);
     }
@@ -159,7 +159,7 @@ class TurmaController extends Controller
             ]),
             'anosLetivos'            => AnoLetivo::paraCadastro([$turma->tur_anl_id])->orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'                => UserAccess::escolasVisiveis($user),
-            'isAdmin'                => $user->isAdmin(),
+            'isAdmin'                => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'             => UserAccess::escolaDefault($user),
             'disciplinas'            => Disciplina::whereIn('dis_id',
                     GradeDisciplinar::where('grd_anl_id', $turma->tur_anl_id)

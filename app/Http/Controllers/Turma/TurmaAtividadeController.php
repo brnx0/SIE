@@ -52,7 +52,7 @@ class TurmaAtividadeController extends Controller
             ),
             'anosLetivos' => $anosLetivos,
             'escolas'     => UserAccess::escolasVisiveis($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'  => UserAccess::escolaDefault($user),
         ]);
     }
@@ -97,7 +97,7 @@ class TurmaAtividadeController extends Controller
         return Inertia::render('turmas-atividade/Create', [
             'anosLetivos' => AnoLetivo::paraCadastro()->orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'  => UserAccess::escolaDefault($user),
         ]);
     }
@@ -134,7 +134,7 @@ class TurmaAtividadeController extends Controller
             ]),
             'anosLetivos'            => AnoLetivo::paraCadastro([$turma->tur_anl_id])->orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'                => UserAccess::escolasVisiveis($user),
-            'isAdmin'                => $user->isAdmin(),
+            'isAdmin'                => \App\Support\UserAccess::semFiltroLotacao($user),
             'userEscola'             => UserAccess::escolaDefault($user),
             'professoresDisponiveis' => Funcionario::whereHas('admissoes.lotacoes', fn ($q) =>
                 $q->where('lot_esc_id', $turma->tur_esc_id)

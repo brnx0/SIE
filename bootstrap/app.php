@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\VerificaPermissaoTela;
+use App\Http\Middleware\VerificaPermissaoTelaApi;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Auth\AuthenticationException;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'tela' => VerificaPermissaoTela::class,
+            'tela.api' => VerificaPermissaoTelaApi::class,
             'app.access' => EnsureAppAccess::class,
         ]);
     })

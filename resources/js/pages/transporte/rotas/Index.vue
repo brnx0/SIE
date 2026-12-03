@@ -39,7 +39,7 @@ const apply = (resetPage = false) => {
 watch(search, () => { if (timer) clearTimeout(timer); timer = setTimeout(() => apply(true), 300); });
 watch([anlId, turno, perPage], () => apply(true));
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Rotas', href: '/transporte/rotas' }];
 
@@ -154,7 +154,7 @@ const ocupacaoClass = (rota: Rota) => {
                                         <Link :href="`/transporte/rotas/${rota.rot_id}/edit`">
                                             <Button variant="ghost" size="sm" title="Editar"><Pencil class="size-4" /></Button>
                                         </Link>
-                                        <Button variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(rota)">
+                                        <Button v-if="podeExcluir" variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(rota)">
                                             <Trash2 class="size-4" />
                                         </Button>
                                     </template>

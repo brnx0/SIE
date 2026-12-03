@@ -8,9 +8,8 @@ class StoreAcessoProfessorRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-
-        return $user && ($user->isGestorGlobal() || $user->hasRole('secretaria_escola'));
+        // Quem grava é decidido pela matriz de telas (middleware `tela`: Editar/Editar + excluir).
+        return $this->user() !== null;
     }
 
     public function rules(): array

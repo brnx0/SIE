@@ -31,7 +31,7 @@ class IndicesAprovacaoController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano', 'anl_fl_em_exercicio']),
             'escolas'     => $escolas,
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             // Unidades de todos os anos — o recorte pelo ano escolhido é local.
             'unidades'    => DB::table('cfg_unidade')->orderBy('uni_anl_id')->orderBy('uni_numero')
                 ->get(['uni_id', 'uni_anl_id', 'uni_numero', 'uni_tipo'])

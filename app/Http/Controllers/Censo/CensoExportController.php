@@ -23,7 +23,7 @@ class CensoExportController extends Controller
             'anoExercicio' => $anoExercicio,
             'escolas'      => UserAccess::escolasVisiveis($user),
             'userEscola'   => UserAccess::escolaDefault($user),
-            'isAdmin'      => $user->isAdmin(),
+            'isAdmin'      => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 

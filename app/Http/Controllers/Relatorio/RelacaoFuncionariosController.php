@@ -47,7 +47,7 @@ class RelacaoFuncionariosController extends Controller
         return Inertia::render('relatorios/RelacaoFuncionarios/Form', [
             'escolas'    => UserAccess::escolasVisiveis($user),
             'userEscola' => UserAccess::escolaDefault($user),
-            'isAdmin'    => $user->isAdmin(),
+            'isAdmin'    => \App\Support\UserAccess::semFiltroLotacao($user),
             'cargos'     => Cargo::orderBy('crg_nome')->get(['crg_id', 'crg_nome']),
         ]);
     }

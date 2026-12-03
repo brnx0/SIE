@@ -31,21 +31,27 @@ const processing = ref(false);
 
 const NIVEIS = [
     { v: 0, label: 'Sem acesso' },
-    { v: 1, label: 'Ver + Editar' },
     { v: 2, label: 'Só visualizar' },
+    { v: 1, label: 'Editar' },
+    { v: 3, label: 'Editar + excluir' },
 ];
 
 const corNivel = (n: number) =>
-    n === 1
+    n === 3
         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-        : n === 2
-          ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-          : 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300';
+        : n === 1
+          ? 'bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300'
+          : n === 2
+            ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+            : 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300';
+
+// O admin nunca perde a própria tela de Permissões (garantido no backend).
+const travada = (slug: string, rota: string) => slug === 'admin' && rota === '/permissoes';
 
 // Aplica um nível em toda a coluna de uma role (atalho).
 const aplicarColuna = (role: string, nivel: number) => {
     linhas.forEach((l) => {
-        if (role !== 'admin') l.niveis[role] = nivel;
+        if (!travada(role, l.tla_rota)) l.niveis[role] = nivel;
     });
 };
 
@@ -73,7 +79,7 @@ const ehInicioGrupo = (i: number) => i === 0 || linhas[i].tla_grupo !== linhas[i
                 <div>
                     <h1 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">Permissões de Telas</h1>
                     <p class="text-sm text-slate-500 dark:text-slate-400">
-                        Defina o acesso de cada perfil por tela: <strong>Sem acesso</strong>, <strong>Ver + Editar</strong> ou <strong>Só visualizar</strong>.
+                        Defina o acesso de cada perfil por tela: <strong>Sem acesso</strong>, <strong>Só visualizar</strong>, <strong>Editar</strong> (cria e altera, sem excluir) ou <strong>Editar + excluir</strong>.
                     </p>
                 </div>
                 <Button
@@ -99,7 +105,6 @@ const ehInicioGrupo = (i: number) => i === 0 || linhas[i].tla_grupo !== linhas[i
                             >
                                 <div class="whitespace-nowrap text-xs font-semibold">{{ roles[slug] }}</div>
                                 <select
-                                    v-if="slug !== 'admin'"
                                     class="mt-1 rounded border bg-background px-1 py-0.5 text-[11px] text-muted-foreground"
                                     title="Aplicar a toda a coluna"
                                     @change="aplicarColuna(slug, Number(($event.target as HTMLSelectElement).value)); ($event.target as HTMLSelectElement).value = ''"
@@ -124,9 +129,9 @@ const ehInicioGrupo = (i: number) => i === 0 || linhas[i].tla_grupo !== linhas[i
                                 </td>
                                 <td v-for="slug in roleSlugs" :key="slug" class="border-b px-2 py-2 text-center">
                                     <span
-                                        v-if="slug === 'admin'"
+                                        v-if="travada(slug, linha.tla_rota)"
                                         class="inline-block rounded px-2 py-1 text-xs font-medium bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-                                        title="Administrador sempre tem acesso total"
+                                        title="O administrador nunca perde a tela de Permissões"
                                     >Total</span>
                                     <select
                                         v-else

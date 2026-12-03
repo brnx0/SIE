@@ -37,7 +37,7 @@ class DistorcaoIdadeController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano', 'anl_fl_em_exercicio']),
             'escolas'     => $escolas,
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'hoje'        => now()->toDateString(),
             // Turmas de todas as escolas visíveis; filtro por ano/escola é local.
             'turmas' => DB::table('edu_turma as t')

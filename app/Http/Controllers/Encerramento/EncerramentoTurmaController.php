@@ -31,7 +31,7 @@ class EncerramentoTurmaController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano', 'anl_fl_em_exercicio']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 
@@ -366,8 +366,8 @@ class EncerramentoTurmaController extends Controller
     private function autorizarEscola(int $escId): void
     {
         $user = auth()->user();
-        if ($user->isAdmin()) {
-            return;
+        if (UserAccess::semFiltroLotacao($user)) {
+            return; // perfis de rede (admin, supervisão, gestor)
         }
         $ids = UserAccess::escolasIds($user);
         abort_unless(is_array($ids) && in_array($escId, $ids, true), 403, 'Você não tem acesso a esta escola.');

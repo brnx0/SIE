@@ -183,7 +183,7 @@ class FaltaController extends Controller
             ->where(fn ($q) => $q->whereNull('dpa_tur_id')->orWhere('dpa_tur_id', $turId))
             ->whereIn('dpa_status', [DiarioPlanoAula::STATUS_PENDENTE, DiarioPlanoAula::STATUS_APROVADO])
             ->whereNull('dpa_deleted_at');
-        if (! $user->isAdmin()) {
+        if (! $user->isAdmin() && ! $this->soConsultaDiario()) {
             $planosQ->where('dpa_user_id', (int) $user->id);
         }
         $planos = $planosQ

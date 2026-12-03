@@ -41,7 +41,7 @@ class AlunosAptosEjaController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano', 'anl_fl_em_exercicio']),
             'escolas'     => $escolas,
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'hoje'        => now()->toDateString(),
             'idadeMinima' => self::IDADE_MINIMA,
             // Turmas de todos os anos/escolas visíveis: o filtro de turma é

@@ -36,7 +36,7 @@ class DiagnosticoRelatorioController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 
@@ -143,7 +143,7 @@ class DiagnosticoRelatorioController extends Controller
     private function autorizarDisciplina(int $turId, int $disId): void
     {
         $user = auth()->user();
-        if ($user->isAdmin() || UserAccess::acessoPorEscola($user)) {
+        if (UserAccess::semFiltroLotacao($user) || UserAccess::acessoPorEscola($user)) {
             return;
         }
         $funId   = (int) $user->fun_id;

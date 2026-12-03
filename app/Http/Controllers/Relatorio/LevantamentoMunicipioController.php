@@ -47,7 +47,7 @@ class LevantamentoMunicipioController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano', 'anl_fl_em_exercicio']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'turnos'      => Turma::TURNOS,
             'segmentos'   => DB::table('edu_segmento')
                 ->whereNull('seg_deleted_at')->where('seg_fl_ativo', true)

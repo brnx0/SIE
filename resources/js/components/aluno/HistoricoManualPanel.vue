@@ -9,6 +9,7 @@ import type { Municipio } from '@/types/aluno';
 import { router, usePage } from '@inertiajs/vue3';
 import { LoaderCircle, Plus, Trash2, Pencil, X, Save } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
 
 interface AnoSistema {
     anl_id: number; anl_ano: number; serie: string | null; escola: string | null;
@@ -37,6 +38,9 @@ const props = withDefaults(defineProps<{ aluno: { aln_id: number; aln_nome: stri
 });
 
 const page = usePage();
+// Lançar/editar/remover segue a matriz da tela Histórico Escolar (1 ou 3); nível 2 só consulta.
+const { ativo, nivelDe } = usePermissao();
+const podeLancar = computed(() => !ativo.value || [1, 3].includes(nivelDe('/secretaria/historico-escolar')));
 const params = computed(() => (page.props as any).params ?? {});
 const escolaUppercase = computed(() => !!params.value.nome_escola_caixa_alta);
 
@@ -284,7 +288,7 @@ const err = (k: string) => errors.value[k];
         <div>
             <div class="mb-1 flex items-center justify-between">
                 <h3 class="text-sm font-semibold">Lançamentos manuais</h3>
-                <Button v-if="!showForm" size="sm" class="bg-brand-600 text-white hover:bg-brand-700" @click="novo">
+                <Button v-if="!showForm && podeLancar" size="sm" class="bg-brand-600 text-white hover:bg-brand-700" @click="novo">
                     <Plus class="mr-1 size-4" /> Novo lançamento
                 </Button>
             </div>
@@ -297,7 +301,7 @@ const err = (k: string) => errors.value[k];
                         <span class="tabular-nums font-medium">{{ l.hmn_ano }}</span> — {{ l.serie ?? '—' }}
                         <span class="text-muted-foreground">· {{ l.escola ?? l.hmn_esc_nome ?? '—' }} · {{ l.situacao ?? '—' }} · {{ l.disciplinas.length }} disc.</span>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div v-if="podeLancar" class="flex items-center gap-1">
                         <Button variant="ghost" size="sm" @click="editar(l)"><Pencil class="size-4" /></Button>
                         <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700" @click="remover(l)"><Trash2 class="size-4" /></Button>
                     </div>

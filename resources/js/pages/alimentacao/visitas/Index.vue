@@ -41,7 +41,7 @@ const apply = (resetPage = false) => {
 watch(search, () => { if (timer) clearTimeout(timer); timer = setTimeout(() => apply(true), 300); });
 watch([escId, tpvId, situacao, dtIni, dtFim, perPage], () => apply(true));
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Visitas Técnicas', href: '/alimentacao/visitas' }];
 
@@ -169,7 +169,7 @@ const remove = (v: VisitaLinha) => {
                                         <Button variant="ghost" size="sm"><Pencil class="size-4" /></Button>
                                     </Link>
                                     <Button
-                                        v-if="!isReadOnly"
+                                        v-if="podeExcluir"
                                         variant="ghost"
                                         size="sm"
                                         :disabled="v.vis_situacao !== 'PROGRAMADA'"

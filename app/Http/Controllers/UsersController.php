@@ -15,11 +15,28 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UsersController extends Controller
 {
+    /**
+     * Perfis que o usuário logado pode atribuir. Só o admin concede (ou mexe em
+     * quem tem) o perfil admin — Supervisão edita usuários pela matriz, mas não
+     * pode se promover nem promover terceiros a administrador.
+     */
     private function getRoles(): array
     {
         $roles = User::ROLES;
+        if (! request()->user()?->isAdmin()) {
+            unset($roles['admin']);
+        }
         asort($roles);
         return $roles;
+    }
+
+    private function abortSeNaoPodeAlterarAdmin(User $alvo): void
+    {
+        abort_if(
+            $alvo->isAdmin() && ! request()->user()?->isAdmin(),
+            403,
+            'Somente um administrador pode alterar um usuário administrador.'
+        );
     }
 
     public function index(Request $request): Response
@@ -66,7 +83,7 @@ class UsersController extends Controller
             'login'    => ['required', 'string', 'max:255', 'unique:users,login'],
             'email'    => ['nullable', 'email', 'max:255'],
             'roles'    => ['required', 'array', 'min:1'],
-            'roles.*'  => ['string', 'in:' . implode(',', array_keys(User::ROLES))],
+            'roles.*'  => ['string', 'in:' . implode(',', array_keys($this->getRoles()))],
             'phone'    => ['nullable', 'string', 'max:30'],
             'active'   => ['boolean'],
             'fun_id'   => ['nullable', 'integer', 'exists:edu_funcionario,fun_id'],
@@ -100,6 +117,8 @@ class UsersController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->abortSeNaoPodeAlterarAdmin($user);
+
         $request->merge(['login' => strtolower(trim((string) $request->input('login')))]);
 
         $data = $request->validate([
@@ -107,7 +126,7 @@ class UsersController extends Controller
             'login'    => ['required', 'string', 'max:255', \Illuminate\Validation\Rule::unique('users')->ignore($user->id)],
             'email'    => ['nullable', 'email', 'max:255'],
             'roles'    => ['required', 'array', 'min:1'],
-            'roles.*'  => ['string', 'in:' . implode(',', array_keys(User::ROLES))],
+            'roles.*'  => ['string', 'in:' . implode(',', array_keys($this->getRoles()))],
             'phone'    => ['nullable', 'string', 'max:30'],
             'active'   => ['boolean'],
             'fun_id'   => ['nullable', 'integer', 'exists:edu_funcionario,fun_id'],
@@ -131,6 +150,8 @@ class UsersController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
+        $this->abortSeNaoPodeAlterarAdmin($user);
+
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Você não pode excluir sua própria conta.');
         }

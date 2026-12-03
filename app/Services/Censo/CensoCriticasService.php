@@ -146,21 +146,32 @@ class CensoCriticasService
         $turmas = Turma::query()
             ->where('tur_esc_id', $e->esc_id)
             ->where('tur_anl_id', $ano->anl_id)
-            ->get(['tur_id', 'tur_nome', 'tur_seg_id', 'tur_ser_id', 'tur_mediacao']);
+            ->get(['tur_id', 'tur_nome', 'tur_seg_id', 'tur_ser_id', 'tur_mediacao', 'tur_modalidade']);
 
         foreach ($turmas as $t) {
             $suj = $t->tur_nome ?: "Turma #{$t->tur_id}";
+            // Modalidade vai junto p/ o atalho "abrir" levar à tela certa
+            // (/turmas, /turmas-aee ou /turmas-atividade).
+            $mod = $t->tur_modalidade ?: Turma::MODALIDADE_REGULAR;
+            $add = fn (string $campo, string $msg, string $sev) =>
+                $this->add($reg, $suj, $t->tur_id, $campo, $msg, $sev, 'turma', $mod);
+
             if (blank($t->tur_nome)) {
-                $this->add($reg, $suj, $t->tur_id, 'Nome da turma (campo 5)', 'Nome da turma não informado.', self::ERRO, 'turma');
+                $add('Nome da turma (campo 5)', 'Nome da turma não informado.', self::ERRO);
             }
             if (blank($t->tur_mediacao)) {
-                $this->add($reg, $suj, $t->tur_id, 'Mediação didático-pedagógica (campo 6)', 'Tipo de mediação não informado.', self::ERRO, 'turma');
+                $add('Mediação didático-pedagógica (campo 6)', 'Tipo de mediação não informado.', self::ERRO);
+            }
+            // Etapa/série só existem na turma de escolarização. AEE e Atividade
+            // Complementar não têm etapa no Educacenso (nem esses campos na tela).
+            if ($mod !== Turma::MODALIDADE_REGULAR) {
+                continue;
             }
             if (blank($t->tur_seg_id)) {
-                $this->add($reg, $suj, $t->tur_id, 'Etapa de Ensino', 'Turma sem etapa de ensino definida (necessária p/ a etapa do Censo).', self::ERRO, 'turma');
+                $add('Etapa de Ensino', 'Turma sem etapa de ensino definida (necessária p/ a etapa do Censo).', self::ERRO);
             }
             if (blank($t->tur_ser_id)) {
-                $this->add($reg, $suj, $t->tur_id, 'Série', 'Turma sem série definida.', self::ALERTA, 'turma');
+                $add('Série', 'Turma sem série definida.', self::ALERTA);
             }
         }
     }
@@ -289,7 +300,7 @@ class CensoCriticasService
 
     // --------------------------------------------------------------- helpers
 
-    private function add(string $registro, string $entidade, int $entidadeId, string $campo, string $mensagem, string $severidade, string $tipo = 'escola'): void
+    private function add(string $registro, string $entidade, int $entidadeId, string $campo, string $mensagem, string $severidade, string $tipo = 'escola', ?string $modalidade = null): void
     {
         $this->criticas[] = [
             'registro'    => $registro,
@@ -299,6 +310,7 @@ class CensoCriticasService
             'campo'       => $campo,
             'mensagem'    => $mensagem,
             'severidade'  => $severidade,
+            'modalidade'  => $modalidade,
         ];
     }
 

@@ -40,7 +40,7 @@ class BoletimAvaliativoController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas' => UserAccess::escolasVisiveis($user),
             'userEscola' => UserAccess::escolaDefault($user),
-            'isAdmin' => $user->isAdmin(),
+            'isAdmin' => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 

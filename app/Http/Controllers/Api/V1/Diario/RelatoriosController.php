@@ -19,8 +19,8 @@ use Illuminate\Support\Str;
 /**
  * Relatórios somente-leitura do professor — API v1.
  *
- * Espelha os relatórios web `Relatorio\NotasPorUnidadeController` e
- * `Relatorio\BoletimAvaliativoController`, com duas diferenças deliberadas:
+ * Espelha o relatório web `Relatorio\BoletimAvaliativoController` (o
+ * Notas por Unidade web saiu em dez/2026; aqui no app ele continua), com duas diferenças deliberadas:
  *
  *  1. devolve JSON em vez de Inertia, e SEM o papel timbrado (ParametroEntidade,
  *     logomarca, brasão, endereço da escola, msg_cab_*) — o app não imprime;

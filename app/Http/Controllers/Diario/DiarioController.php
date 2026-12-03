@@ -47,6 +47,7 @@ class DiarioController extends Controller
                 ->whereNull('t.tur_deleted_at')
                 ->where('t.tur_modalidade', 'REGULAR')
                 ->when($anlId, fn ($q) => $q->where('t.tur_anl_id', $anlId))
+                ->when(is_array($ids = $this->escolasDoDiario($user)), fn ($q) => $q->whereIn('t.tur_esc_id', $ids))
                 ->select('e.esc_id', 'e.esc_nome')
                 ->distinct()
                 ->orderBy('e.esc_nome')
@@ -80,12 +81,16 @@ class DiarioController extends Controller
         $anlId = (int) $request->input('anl_id');
         $escId = (int) $request->input('esc_id');
 
-        $base = ($funId && ! $this->veTudoNoDiario($user, '/diario'))
+        $veTudo = $this->veTudoNoDiario($user, '/diario');
+        $base = ($funId && ! $veTudo)
             ? DB::table('edu_turma_professor as tp')
                 ->join('edu_turma as t', 't.tur_id', '=', 'tp.tup_tur_id')
                 ->where('tp.tup_fun_id', $funId)
                 ->whereNull('tp.tup_deleted_at')
             : DB::table('edu_turma as t');
+        if ($veTudo && is_array($ids = $this->escolasDoDiario($user))) {
+            $base->whereIn('t.tur_esc_id', $ids);
+        }
 
         $turmas = $base
             ->join('edu_escola as e', 'e.esc_id', '=', 't.tur_esc_id')
@@ -121,8 +126,8 @@ class DiarioController extends Controller
             return response()->json([]);
         }
 
-        // Admin não possui lotação (tup): cai no fallback da grade da série.
-        if (! $funId || $user->isAdmin()) {
+        // Quem só consulta (ou não tem vínculo de professor) vê a grade da série.
+        if (! $funId || $this->veTudoNoDiario($user, '/diario')) {
             $serId = DB::table('edu_turma')->where('tur_id', $turId)->value('tur_ser_id');
             $disciplinas = DB::table('edu_grade_disciplinar as gd')
                 ->join('edu_disciplina as d', 'd.dis_id', '=', 'gd.grd_dis_id')
@@ -194,7 +199,7 @@ class DiarioController extends Controller
 
     private function anosLetivosDoProfessor(int $funId): array
     {
-        if (! $funId || request()->user()->isAdmin()) {
+        if (! $funId || $this->veTudoNoDiario(request()->user(), '/diario')) {
             return AnoLetivo::query()
                 ->whereNull('anl_deleted_at')
                 ->orderByDesc('anl_ano')

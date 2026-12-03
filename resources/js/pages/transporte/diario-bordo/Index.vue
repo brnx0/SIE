@@ -22,7 +22,7 @@ const props = defineProps<{
     filters: { rot_id: number | null; vei_id: number | null; fun_id_motorista: number | null; dt_inicio: string | null; dt_fim: string | null; per_page: number };
 }>();
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 // ── Filtros ──────────────────────────────────────────────────────────────
 const rotId    = ref<number | null>(props.filters.rot_id ?? null);
@@ -189,7 +189,7 @@ const fmtData = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('pt-
                                     <Link :href="`/transporte/diario-bordo/${d.tdb_id}/edit`">
                                         <Button variant="ghost" size="sm"><Pencil class="size-4" /></Button>
                                     </Link>
-                                    <Button v-if="!isReadOnly && !d.tdb_fl_fechado" variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(d)">
+                                    <Button v-if="(!isReadOnly && !d.tdb_fl_fechado) && podeExcluir" variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(d)">
                                         <Trash2 class="size-4" />
                                     </Button>
                                 </div>

@@ -40,7 +40,7 @@ trait NotaLookups
 
         // Acesso por escola → admin (qualquer escola) ou secretaria (só lotação):
         // TODAS as turmas da escola. Demais (professor) → só as que leciona.
-        if ($user->isAdmin() || UserAccess::acessoPorEscola($user)) {
+        if (UserAccess::semFiltroLotacao($user) || UserAccess::acessoPorEscola($user)) {
             if (! $user->isAdmin()) {
                 $ids = UserAccess::escolasIds($user);
                 if ($ids !== null && ! in_array($escId, $ids, true)) {
@@ -125,7 +125,7 @@ trait NotaLookups
     protected function autorizarTurma(int $turId): void
     {
         $user = auth()->user();
-        if ($user->isAdmin()) {
+        if (UserAccess::semFiltroLotacao($user)) {
             return;
         }
 

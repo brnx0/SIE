@@ -11,8 +11,8 @@ class UpdateStatusPlanoAeeRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-        return $user && $user->hasAnyRole(['coordenador_interno', 'admin']);
+        // Quem grava é decidido pela matriz de telas (middleware `tela`: Editar/Editar + excluir).
+        return $this->user() !== null;
     }
 
     public function rules(): array

@@ -337,7 +337,14 @@ class QuadroHorarioController extends Controller
 
     private function assertTurmaDoProfessor(Turma $turma, int $funId, Request $request): void
     {
-        if ($request->user()->isAdmin()) {
+        $user = $request->user();
+        if ($user->isAdmin()) {
+            return;
+        }
+        // Consulta (coordenação, secretaria, rede): qualquer turma das escolas visíveis.
+        if ($this->veTudoNoDiario($user, '/diario')) {
+            $ids = $this->escolasDoDiario($user);
+            abort_unless($ids === null || in_array((int) $turma->tur_esc_id, $ids, true), 403, 'Você não tem lotação na escola desta turma.');
             return;
         }
         $alocado = TurmaProfessor::where('tup_tur_id', $turma->tur_id)

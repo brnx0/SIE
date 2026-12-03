@@ -22,7 +22,7 @@ class AtividadeFrequenciaController extends Controller
 
     public function contexto(Request $request): JsonResponse
     {
-        $this->abortIfNotProfessor();
+        $this->abortIfNaoPodeVerDiario('/diario-atividade', 'monitor');
 
         $turId = (int) $request->input('tur_id');
         $uniId = (int) $request->input('uni_id');
@@ -215,7 +215,7 @@ class AtividadeFrequenciaController extends Controller
         if ($user->isGestorGlobal()) {
             return;
         }
-        abort_unless($user->hasRole('professor'), 403, 'Acesso restrito ao professor/monitor.');
+        abort_unless($user->hasAnyRole(['professor', 'monitor']), 403, 'Acesso restrito ao professor/monitor.');
     }
 
     /** Professor/monitor deve estar vinculado à turma de atividade (tup_dis_id NULL). Admin passa. */
@@ -226,6 +226,14 @@ class AtividadeFrequenciaController extends Controller
 
         $user = $request->user();
         if ($user->isGestorGlobal()) {
+            return;
+        }
+        // Consulta (coordenação, secretaria, pedagógico): turmas das escolas da lotação.
+        // Só em leitura — a escrita exige o vínculo com a turma.
+        if ($request->isMethod('GET') && $this->veTudoNoDiario($user, '/diario-atividade')) {
+            $escId = (int) DB::table('edu_turma')->where('tur_id', $turId)->value('tur_esc_id');
+            $ids = $this->escolasDoDiario($user);
+            abort_unless($ids === null || in_array($escId, $ids, true), 403, 'Você não tem lotação na escola desta turma.');
             return;
         }
         $funId = (int) $user->fun_id;

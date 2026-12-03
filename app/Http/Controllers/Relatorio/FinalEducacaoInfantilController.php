@@ -34,7 +34,7 @@ class FinalEducacaoInfantilController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 
@@ -194,7 +194,7 @@ class FinalEducacaoInfantilController extends Controller
     private function autorizarEscola(int $escId): void
     {
         $user = auth()->user();
-        if ($user->isAdmin()) {
+        if (UserAccess::semFiltroLotacao($user)) {
             return;
         }
         $ids = UserAccess::escolasIds($user);

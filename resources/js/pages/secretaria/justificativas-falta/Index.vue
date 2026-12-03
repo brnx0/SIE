@@ -10,6 +10,9 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
 import { CalendarClock, Loader2, Pencil, Plus, Search, Trash2, TriangleAlert, X } from 'lucide-vue-next';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
+
+const { podeExcluir } = usePermissao();
 
 interface AnoLetivo { anl_id: number; anl_ano: number }
 interface Escola { esc_id: number; esc_nome: string }
@@ -270,7 +273,7 @@ const remover = (a: Aluno, j: Justificativa) => {
                                         <span class="tabular-nums">{{ fmt(j.dt_inicio) }}–{{ fmt(j.dt_fim) }}</span>
                                         <span class="opacity-70">· {{ j.motivo }}</span>
                                         <button type="button" class="rounded p-0.5 hover:bg-brand-200/70 dark:hover:bg-brand-800/60" title="Editar" @click="abrirEdit(a, j)"><Pencil class="size-3" /></button>
-                                        <button type="button" class="rounded p-0.5 text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/40" title="Remover" @click="remover(a, j)"><Trash2 class="size-3" /></button>
+                                        <button v-if="podeExcluir" type="button" class="rounded p-0.5 text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/40" title="Remover" @click="remover(a, j)"><Trash2 class="size-3" /></button>
                                     </span>
                                 </div>
                             </td>

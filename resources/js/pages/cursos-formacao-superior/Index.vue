@@ -29,7 +29,7 @@ const apply = () => {
 watch(search, () => { if (timer) clearTimeout(timer); timer = setTimeout(apply, 300); });
 watch([ngrId, perPage], apply);
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Curso de Formação Superior', href: '/cursos-formacao-superior' }];
 
@@ -117,7 +117,7 @@ const remove = (c: CursoFormacaoSuperiorCadastro) => {
                                         <Link :href="`/cursos-formacao-superior/${c.cfs_id}/edit`">
                                             <Button variant="ghost" size="sm" title="Editar"><Pencil class="size-4" /></Button>
                                         </Link>
-                                        <Button variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(c)">
+                                        <Button v-if="podeExcluir" variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(c)">
                                             <Trash2 class="size-4" />
                                         </Button>
                                     </template>

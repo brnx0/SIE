@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, TriangleAlert } from 'lucide-vue-next';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
 
 const props = defineProps<{ anlId: number; escId: number; turId: number; uniId: number }>();
 
@@ -105,7 +106,9 @@ const irData = (delta: number) => {
     if (i >= 0 && i < diasComAtendimento.value.length) dataSel.value = diasComAtendimento.value[i].dt;
 };
 
-const editavel = computed(() => periodoAberto.value && turmaAberta.value);
+// Só-visualização na matriz (coordenação, secretaria, pedagógico, rede) apenas consulta.
+const { isReadOnly } = usePermissao();
+const editavel = computed(() => periodoAberto.value && turmaAberta.value && !isReadOnly.value);
 const presente = (aln: number) => {
     const key = k(dataSel.value, aln);
     return key in presencaMap ? presencaMap[key] : true; // default presente
@@ -237,7 +240,7 @@ const setConteudo = (campo: 'conteudo' | 'metodologia', val: string) => {
             <template v-else>
                 <div v-if="!editavel" class="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                     <TriangleAlert class="mt-0.5 size-4 shrink-0" />
-                    <span>{{ !turmaAberta ? 'Turma não está aberta.' : 'Fora do período de lançamento.' }} Frequência em modo leitura.</span>
+                    <span>{{ isReadOnly ? 'Perfil de consulta.' : !turmaAberta ? 'Turma não está aberta.' : 'Fora do período de lançamento.' }} Frequência em modo leitura.</span>
                 </div>
 
                 <!-- Registro do dia: conteúdo / metodologia -->

@@ -219,7 +219,7 @@ class PlanoAulaController extends Controller
             'professor'   => $this->resumoProfessorDoPlano($plano),
             'anosLetivos' => $this->anosLetivosDoProfessor($funId),
             'indicadoresSelecionados' => $plano->indicadores->pluck('dpi_ind_id')->all(),
-            'podeEditar'  => $request->user()->isAdmin()
+            'podeEditar'  => ($request->user()->isAdmin() && ! $this->soVisualizacaoTela($request))
                 || (int) $plano->dpa_user_id === (int) $request->user()->id,
             // Material de apoio: consulta para quem abre o plano; enviar/remover
             // segue a edição (autor/admin) e trava no plano aprovado.
@@ -336,7 +336,7 @@ class PlanoAulaController extends Controller
 
         // Gestor global (admin/gestor_secretaria) supervisiona toda a rede: lista
         // TODAS as escolas ativas, e não apenas as que já têm turma no ano.
-        if ($user->isGestorGlobal() || ! $funId) {
+        if ($this->veTudoNoDiario($user, '/diario/planos') || ! $funId) {
             return response()->json(UserAccess::escolasVisiveis($user));
         }
 
@@ -366,7 +366,7 @@ class PlanoAulaController extends Controller
         $anlId = (int) $request->input('anl_id');
         $escId = (int) $request->input('esc_id');
 
-        $base = ($funId && ! $user->isGestorGlobal())
+        $base = ($funId && ! $this->veTudoNoDiario($user, '/diario/planos'))
             ? DB::table('edu_turma_professor as tp')
                 ->join('edu_turma as t', 't.tur_id', '=', 'tp.tup_tur_id')
                 ->where('tp.tup_fun_id', $funId)
@@ -412,7 +412,7 @@ class PlanoAulaController extends Controller
             return response()->json([]);
         }
 
-        $base = ($funId && ! $user->isGestorGlobal())
+        $base = ($funId && ! $this->veTudoNoDiario($user, '/diario/planos'))
             ? DB::table('edu_turma_professor as tp')
                 ->join('edu_turma as t', 't.tur_id', '=', 'tp.tup_tur_id')
                 ->where('tp.tup_fun_id', $funId)
@@ -449,7 +449,7 @@ class PlanoAulaController extends Controller
             return response()->json([]);
         }
 
-        if (! $funId || $user->isGestorGlobal()) {
+        if (! $funId || $this->veTudoNoDiario($user, '/diario/planos')) {
             $disciplinas = DB::table('edu_grade_disciplinar as gd')
                 ->join('edu_disciplina as d', 'd.dis_id', '=', 'gd.grd_dis_id')
                 ->where('gd.grd_ser_id', $serId)
@@ -574,7 +574,7 @@ class PlanoAulaController extends Controller
 
     private function anosLetivosDoProfessor(int $funId): array
     {
-        if (! $funId || request()->user()->isGestorGlobal()) {
+        if (! $funId || $this->veTudoNoDiario(request()->user(), '/diario/planos')) {
             return AnoLetivo::query()
                 ->whereNull('anl_deleted_at')
                 ->orderByDesc('anl_ano')

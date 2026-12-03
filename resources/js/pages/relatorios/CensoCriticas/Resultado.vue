@@ -20,6 +20,8 @@ interface Critica {
     campo: string;
     mensagem: string;
     severidade: Severidade;
+    /** Só p/ tipo 'turma': REGULAR | AEE | ATIVIDADE (define a tela do atalho). */
+    modalidade?: string | null;
 }
 
 const props = defineProps<{
@@ -56,6 +58,7 @@ interface EntidadeGrupo {
     entidade: string;
     tipo: Tipo;
     entidade_id: number;
+    modalidade?: string | null;
     itens: Critica[];
     erros: number;
     alertas: number;
@@ -70,7 +73,7 @@ const grupos = computed(() => {
         const ents = porReg.get(c.registro)!;
         const key = `${c.tipo}:${c.entidade_id}`;
         if (!ents.has(key)) {
-            ents.set(key, { entidade: c.entidade, tipo: c.tipo, entidade_id: c.entidade_id, itens: [], erros: 0, alertas: 0 });
+            ents.set(key, { entidade: c.entidade, tipo: c.tipo, entidade_id: c.entidade_id, modalidade: c.modalidade, itens: [], erros: 0, alertas: 0 });
         }
         const g = ents.get(key)!;
         g.itens.push(c);
@@ -111,13 +114,23 @@ const alternarTodos = () => {
 // para corrigir a pendência, e só o editor corrige. O backend (middleware 'tela')
 // também barra o acesso direto. Fail-open quando a matriz de permissão está inativa.
 const { ativo, nivelDe } = usePermissao();
-const podeEditarTurma = computed(() => !ativo.value || nivelDe('/turmas') === NIVEL_EDITAR);
+const podeEditar = (rota: string) => !ativo.value || nivelDe(rota) === NIVEL_EDITAR;
 
-const linkEdicao = (e: { tipo: Tipo; entidade_id: number }): string | null => {
+// Cada modalidade de turma tem a sua tela (abrir AEE/Atividade em /turmas
+// mostraria o form da turma regular, com etapa/série vazias).
+const TELA_TURMA: Record<string, string> = {
+    AEE: '/turmas-aee',
+    ATIVIDADE: '/turmas-atividade',
+};
+
+const linkEdicao = (e: { tipo: Tipo; entidade_id: number; modalidade?: string | null }): string | null => {
     if (e.tipo === 'aluno') return `/alunos/${e.entidade_id}/edit`;
     if (e.tipo === 'funcionario') return `/funcionarios/${e.entidade_id}/edit`;
     if (e.tipo === 'escola') return `/escolas/${e.entidade_id}/edit`;
-    if (e.tipo === 'turma') return podeEditarTurma.value ? `/turmas/${e.entidade_id}/edit` : null;
+    if (e.tipo === 'turma') {
+        const tela = TELA_TURMA[e.modalidade ?? ''] ?? '/turmas';
+        return podeEditar(tela) ? `${tela}/${e.entidade_id}/edit` : null;
+    }
     return null;
 };
 

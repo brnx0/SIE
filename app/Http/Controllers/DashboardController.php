@@ -16,16 +16,15 @@ class DashboardController extends Controller
     /** Rótulo do perfil por role (ordem = prioridade p/ cabeçalho). */
     private const PERFIL_LABEL = [
         'admin'               => 'Suporte / Administração',
+        'supervisao'          => 'Supervisão',
         'gestor_secretaria'   => 'Gestão da Secretaria',
         'diretor'             => 'Direção Escolar',
         'secretaria_escola'   => 'Secretaria Escolar',
         'coordenador'         => 'Coordenação',
-        'coordenador_interno' => 'Coordenação AEE',
         'pedagogico'          => 'Pedagógico',
         'professor_aee'       => 'Professor(a) AEE',
         'professor'           => 'Professor(a)',
         'monitor'             => 'Monitor(a)',
-        'matricula_censo'     => 'Matrícula / Censo',
     ];
 
     public function index(Request $request): Response
@@ -41,8 +40,8 @@ class DashboardController extends Controller
         $shortcuts = [];
         $panels    = [];
 
-        // ── Rede (admin / gestor) ────────────────────────────────────────────
-        if ($has('admin') || $has('gestor_secretaria')) {
+        // ── Rede (admin / supervisão / gestor) ───────────────────────────────
+        if ($has('admin') || $has('supervisao') || $has('gestor_secretaria')) {
             $rede = $this->statsRede($anlId);
             $kpis['alunos']       = $this->kpi('alunos', 'Alunos matriculados', $rede['alunos'], 'graduation-cap', 'sky', '/alunos');
             $kpis['funcionarios'] = $this->kpi('funcionarios', 'Funcionários ativos', $rede['funcionarios'], 'school', 'teal', '/funcionarios');
@@ -116,34 +115,23 @@ class DashboardController extends Controller
             $shortcuts[] = $this->short('Diário Atividade', 'Frequência das atividades', '/diario-atividade', 'activity');
         }
 
-        // ── Validação de planos (coordenador / coord_interno / pedagogico) ───
+        // ── Validação de planos (coordenador / pedagogico) ───────────────────
         if ($has('coordenador') || $has('pedagogico')) {
             $kpis['fila_aula'] = $this->kpi('fila_aula', 'Planos de aula pendentes', $this->countPlanosAula($anlId, $escolaIds), 'clipboard-check', 'amber', '/coordenador/planos');
             $panels['fila_aula'] = $this->panelFilaAula($anlId, $escolaIds);
             $shortcuts[] = $this->short('Validação de Planos', 'Aprove os planos de aula', '/coordenador/planos', 'clipboard-check');
         }
 
-        if ($has('coordenador_interno') || $has('pedagogico')) {
+        // Planos AEE: só o pedagógico valida (antes era o coordenador_interno).
+        if ($has('pedagogico')) {
             $kpis['fila_aee'] = $this->kpi('fila_aee', 'Planos AEE pendentes', $this->countPlanosAee($anlId, $escolaIds), 'clipboard-check', 'violet', '/coordenador-interno/planos-aee');
             $panels['fila_aee'] = $this->panelFilaAee($anlId, $escolaIds);
             $shortcuts[] = $this->short('Validação de Planos AEE', 'Aprove os planos AEE', '/coordenador-interno/planos-aee', 'clipboard-check');
         }
 
-        // ── Matrícula / Censo ────────────────────────────────────────────────
-        if ($has('matricula_censo')) {
-            $esc = $this->statsEscola($anlId, $escolaIds);
-            $kpis['alunos'] = $this->kpi('alunos', 'Alunos matriculados', $esc['alunos'], 'graduation-cap', 'sky', '/alunos');
-            $kpis['turmas'] = $this->kpi('turmas', 'Turmas abertas', $esc['turmas'], 'book-marked', 'amber', '/turmas');
-            $kpis['vagas']  = $this->kpi('vagas', 'Vagas livres', $esc['vagas'], 'door-open', 'emerald');
-            $shortcuts = array_merge($shortcuts, [
-                $this->short('Realizar matrícula', 'Matricule alunos nas turmas', '/matriculas', 'clipboard-list'),
-                $this->short('2ª Via de Comprovante', 'Reimprima comprovantes', '/matriculas/segunda-via', 'file-text'),
-            ]);
-        }
-
         // Visão de matrículas (gráficos): só p/ quem enxerga rede ou escola(s).
-        $visao = ($has('admin') || $has('gestor_secretaria') || $has('diretor') || $has('secretaria_escola') || $has('matricula_censo'))
-            ? $this->visaoMatriculas($anlId, $has('admin') || $has('gestor_secretaria') ? null : $escolaIds)
+        $visao = ($has('admin') || $has('supervisao') || $has('gestor_secretaria') || $has('diretor') || $has('secretaria_escola'))
+            ? $this->visaoMatriculas($anlId, $has('admin') || $has('supervisao') || $has('gestor_secretaria') ? null : $escolaIds)
             : null;
 
         return Inertia::render('Dashboard', [

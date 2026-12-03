@@ -24,7 +24,7 @@ class DeclaracaoMatriculaController extends Controller
             'anoLetivo' => AnoLetivo::where('anl_fl_em_exercicio', true)->first(['anl_id', 'anl_ano']),
             'escolas'   => UserAccess::escolasVisiveis($user),
             'userEscola' => UserAccess::escolaDefault($user),
-            'isAdmin'   => $user->isAdmin(),
+            'isAdmin'   => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 

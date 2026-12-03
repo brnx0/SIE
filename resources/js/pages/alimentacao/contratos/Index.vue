@@ -32,7 +32,7 @@ const apply = (resetPage = false) => {
 watch([search, ano], () => { if (timer) clearTimeout(timer); timer = setTimeout(() => apply(true), 300); });
 watch([situacao, perPage], () => apply(true));
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Contratos', href: '/alimentacao/contratos' }];
 
@@ -146,7 +146,7 @@ const remove = (c: Contrato) => {
                                         <Link :href="`/alimentacao/contratos/${c.ctr_id}/edit`">
                                             <Button variant="ghost" size="sm" title="Editar"><Pencil class="size-4" /></Button>
                                         </Link>
-                                        <Button
+                                        <Button v-if="podeExcluir"
                                             variant="ghost"
                                             size="sm"
                                             :disabled="!!c.aditivos_count || !!c.ordens_count"

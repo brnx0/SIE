@@ -50,7 +50,7 @@ class PermissaoTelaController extends Controller
                 foreach ($linha['niveis'] as $role => $nivel) {
                     if (! in_array($role, $validRoles, true)) continue;
                     $nivel = (int) $nivel;
-                    if (! in_array($nivel, [0, 1, 2], true)) continue;
+                    if (! in_array($nivel, PermissaoTela::NIVEIS, true)) continue;
 
                     TelaPermissao::updateOrCreate(
                         ['tlp_tla_id' => (int) $linha['tla_id'], 'tlp_role' => $role],

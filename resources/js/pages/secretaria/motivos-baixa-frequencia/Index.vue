@@ -12,6 +12,9 @@ import type { MotivoBaixaFrequencia } from '@/types/parametro';
 import { Head, router } from '@inertiajs/vue3';
 import { CheckCircle2, Loader2, Pencil, Plus, Trash2, X, XCircle } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
+
+const { podeExcluir } = usePermissao();
 
 const props = defineProps<{
     motivos: MotivoBaixaFrequencia[];
@@ -230,7 +233,7 @@ const toggleAtivo = (m: MotivoBaixaFrequencia) => {
                                         <Button type="button" variant="ghost" size="sm" @click="startEdit(m)" aria-label="Editar">
                                             <Pencil class="size-4" />
                                         </Button>
-                                        <Button
+                                        <Button v-if="podeExcluir"
                                             type="button"
                                             variant="ghost"
                                             size="sm"

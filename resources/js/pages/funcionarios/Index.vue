@@ -12,7 +12,7 @@ import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
 import { usePermissao } from '@/composables/usePermissao';
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const props = defineProps<{
     funcionarios: Paginated<Funcionario>;
@@ -116,7 +116,7 @@ const formatCpf = (cpf: string | null) => {
                                         <Link :href="`/funcionarios/${f.fun_id}/edit`">
                                             <Button variant="ghost" size="sm" title="Editar"><Pencil class="size-4" /></Button>
                                         </Link>
-                                        <Button variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(f)">
+                                        <Button v-if="podeExcluir" variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(f)">
                                             <Trash2 class="size-4" />
                                         </Button>
                                     </template>

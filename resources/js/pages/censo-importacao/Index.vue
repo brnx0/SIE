@@ -5,6 +5,9 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { Database, Play, Trash2, Upload } from 'lucide-vue-next';
+import { usePermissao } from '@/composables/usePermissao';
+
+const { podeExcluir } = usePermissao();
 
 interface Lote {
     icl_id: number;
@@ -149,7 +152,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Importar Censo', href: '/censo/
                                     >
                                         <Play class="mr-1 size-3.5" /> Importar
                                     </Button>
-                                    <Button size="sm" variant="ghost" @click="remover(lote)" class="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20">
+                                    <Button v-if="podeExcluir" size="sm" variant="ghost" @click="remover(lote)" class="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20">
                                         <Trash2 class="size-4" />
                                     </Button>
                                 </div>

@@ -9,6 +9,9 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
 import { CalendarDays, Loader2, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, reactive, ref, watch } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
+
+const { podeExcluir } = usePermissao();
 
 interface AnoLetivoResumo {
     anl_id: number;
@@ -443,7 +446,7 @@ const selectedAno = computed(() =>
                                             >
                                                 <Pencil class="size-4" />
                                             </Button>
-                                            <Button
+                                            <Button v-if="podeExcluir"
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"

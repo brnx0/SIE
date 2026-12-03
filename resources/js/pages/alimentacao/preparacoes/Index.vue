@@ -39,7 +39,7 @@ const apply = (resetPage = false) => {
 };
 watch([escId, situacao, turno, dtIni, dtFim, perPage], () => apply(true));
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Controle Diário da Preparação', href: '/alimentacao/preparacoes' }];
 
@@ -151,7 +151,7 @@ const remove = (p: PreparacaoLinha) => {
                                         <Button variant="ghost" size="sm"><Pencil class="size-4" /></Button>
                                     </Link>
                                     <Button
-                                        v-if="!isReadOnly"
+                                        v-if="podeExcluir"
                                         variant="ghost"
                                         size="sm"
                                         :disabled="p.prd_situacao !== 'RASCUNHO'"

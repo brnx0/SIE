@@ -34,7 +34,7 @@ class PlanoValidacaoController extends Controller
 
         $planos = collect();
 
-        if ($anlId && $escId && ($request->user()->isAdmin() || ($funId && $this->coordenadorLotadoNaEscola($funId, $escId)))) {
+        if ($anlId && $escId && (\App\Support\UserAccess::semFiltroLotacao($request->user()) || ($funId && $this->coordenadorLotadoNaEscola($funId, $escId)))) {
             $planos = DiarioPlanoAula::query()
                 ->with([
                     'serie:ser_id,ser_nome',
@@ -151,7 +151,7 @@ class PlanoValidacaoController extends Controller
         $paginator = null;
 
         if ($anlId && $escId) {
-            $temLotacao = $request->user()->isAdmin() || ($funId && $this->coordenadorLotadoNaEscola($funId, $escId));
+            $temLotacao = \App\Support\UserAccess::semFiltroLotacao($request->user()) || ($funId && $this->coordenadorLotadoNaEscola($funId, $escId));
 
             if ($temLotacao) {
                 $query = DiarioPlanoAula::query()
@@ -330,10 +330,10 @@ class PlanoValidacaoController extends Controller
         $user = $request->user();
         $funId = (int) $user->fun_id;
 
-        // Regra de perfil: o COORDENADOR vê somente as escolas onde está lotado.
-        // Qualquer outro perfil (admin etc.) vê todas. Keyed na role — não no
-        // fun_id — senão um coordenador sem vínculo cairia em "todas".
-        if ($user->isAdmin() || ! $user->hasRole('coordenador')) {
+        // Perfis de rede (admin, supervisão, gestor) veem todas as escolas; os
+        // perfis de escola (coordenador, pedagógico) só as da lotação. Keyed no
+        // perfil — não no fun_id — senão quem não tem vínculo cairia em "todas".
+        if (\App\Support\UserAccess::semFiltroLotacao($user)) {
             return response()->json(
                 DB::table('edu_escola')
                     ->whereNull('esc_deleted_at')
@@ -473,7 +473,7 @@ class PlanoValidacaoController extends Controller
 
     private function abortIfNotLotadoNaEscolaDoPlano(DiarioPlanoAula $plano, Request $request): void
     {
-        if ($request->user()->isAdmin()) {
+        if (\App\Support\UserAccess::semFiltroLotacao($request->user())) {
             return;
         }
         $funId = (int) $request->user()->fun_id;

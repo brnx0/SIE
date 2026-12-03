@@ -12,11 +12,45 @@ class PermissaoTela
     private const CACHE_KEY = 'permissao_tela_matriz';
 
     /**
-     * Nível: 0 = sem acesso, 1 = ver+editar, 2 = só visualizar.
+     * Nível: 0 = sem acesso, 1 = editar (ver, criar e alterar — sem excluir),
+     * 2 = só visualizar, 3 = editar + excluir.
+     *
+     * Os números NÃO são ordenados por poder (2 < 1 em poder): para combinar
+     * perfis use self::maisForte(), nunca max().
      */
     public const SEM_ACESSO = 0;
     public const EDITAR = 1;
     public const VISUALIZAR = 2;
+    public const EDITAR_EXCLUIR = 3;
+
+    /** Poder de cada nível, do menor para o maior. */
+    private const PODER = [
+        self::SEM_ACESSO     => 0,
+        self::VISUALIZAR     => 1,
+        self::EDITAR         => 2,
+        self::EDITAR_EXCLUIR => 3,
+    ];
+
+    /** Níveis aceitos na matriz. */
+    public const NIVEIS = [self::SEM_ACESSO, self::EDITAR, self::VISUALIZAR, self::EDITAR_EXCLUIR];
+
+    /**
+     * Tela que o admin nunca perde (edita a própria matriz): evita que uma
+     * gravação errada na tela de Permissões tranque o sistema.
+     */
+    private const TELA_PERMISSOES = '/permissoes';
+
+    /** O mais forte entre dois níveis (por poder, não pelo número). */
+    public static function maisForte(int $a, int $b): int
+    {
+        return (self::PODER[$a] ?? 0) >= (self::PODER[$b] ?? 0) ? $a : $b;
+    }
+
+    /** Nível permite criar/alterar (1 ou 3). */
+    public static function podeEditar(int $nivel): bool
+    {
+        return $nivel === self::EDITAR || $nivel === self::EDITAR_EXCLUIR;
+    }
 
     /**
      * Matriz completa em cache: [ rota => [ role => nivel ] ].
@@ -61,20 +95,26 @@ class PermissaoTela
 
     /**
      * Nível efetivo do usuário para uma rota de tela (já resolvida).
-     * Admin → sempre 1. Tela não registrada → 1 (não gateada).
+     * O admin também obedece a matriz (exceto na tela de Permissões, que ele
+     * nunca perde). Tela não registrada → 3 (não gateada).
      */
     public static function nivelParaRota(?User $user, string $rota): int
     {
-        if ($user && $user->isAdmin()) return self::EDITAR;
-
         $matriz = self::matriz();
-        if (! array_key_exists($rota, $matriz)) return self::EDITAR;
+        if (! array_key_exists($rota, $matriz)) return self::EDITAR_EXCLUIR;
         if (! $user) return self::SEM_ACESSO;
 
-        $linha = $matriz[$rota];
+        return self::nivelDaLinha($user, $rota, $matriz[$rota]);
+    }
+
+    /** Combina os níveis de todos os perfis do usuário numa linha da matriz. */
+    private static function nivelDaLinha(User $user, string $rota, array $linha): int
+    {
+        if ($rota === self::TELA_PERMISSOES && $user->isAdmin()) return self::EDITAR_EXCLUIR;
+
         $nivel = self::SEM_ACESSO;
         foreach ($user->roles as $role) {
-            $nivel = max($nivel, $linha[$role] ?? self::SEM_ACESSO);
+            $nivel = self::maisForte($nivel, $linha[$role] ?? self::SEM_ACESSO);
         }
         return $nivel;
     }
@@ -100,13 +140,32 @@ class PermissaoTela
 
     /**
      * Nível efetivo do usuário para a request atual (resolve a tela).
-     * Path não mapeado → 1 (liberado).
+     * Path não mapeado → 3 (liberado).
      */
     public static function nivelDaRequest(?User $user, Request $request): int
     {
         $rota = self::resolverTela($request->path());
-        if ($rota === null) return self::EDITAR;
+        if ($rota === null) return self::EDITAR_EXCLUIR;
         return self::nivelParaRota($user, $rota);
+    }
+
+    /**
+     * True quando a request EXCLUI o registro principal da tela: DELETE em
+     * `tela/{id}` (um segmento abaixo da rota da tela). Exclusões em
+     * sub-recursos (`turmas/5/professores/9`) são parte da edição do registro
+     * e não entram — quem tem nível 1 continua podendo tirar um professor da
+     * turma, mas não apagar a turma.
+     */
+    public static function ehExclusaoDoRegistro(Request $request): bool
+    {
+        if ($request->method() !== 'DELETE') return false;
+
+        $path = trim(self::soPath($request->path()), '/');
+        $tela = self::resolverTela($path);
+        if ($tela === null) return false;
+
+        $resto = trim(substr($path, strlen(trim($tela, '/'))), '/');
+        return $resto !== '' && ! str_contains($resto, '/');
     }
 
     /**
@@ -139,44 +198,16 @@ class PermissaoTela
     }
 
     /**
-     * Roles que editam a aba Censo da escola (escolas/{id}/censo/*) mesmo tendo
-     * nível 2 em /escolas — os demais dados da escola seguem somente-leitura.
-     */
-    public const ROLES_CENSO_ESCOLA = ['matricula_censo'];
-
-    /**
-     * True quando a request é uma escrita no censo da escola
-     * (`escolas/{id}/censo` ou abaixo) e o usuário é role de censo.
-     */
-    public static function permiteCensoEscola(?User $user, Request $request): bool
-    {
-        if (! $user || ! $user->hasAnyRole(self::ROLES_CENSO_ESCOLA)) return false;
-        if (self::resolverTela($request->path()) !== '/escolas') return false;
-
-        return (bool) preg_match('#^escolas/\d+/censo(/|$)#', trim($request->path(), '/'));
-    }
-
-    /**
-     * Mapa { rota => nivelEfetivo } das telas com nível ≥ 1 (consumo frontend/sidebar).
+     * Mapa { rota => nivelEfetivo } das telas com algum acesso (consumo frontend/sidebar).
      */
     public static function mapaParaUsuario(?User $user): array
     {
         if (! $user) return [];
 
-        $admin = $user->isAdmin();
-        $roles = $user->roles;
         $mapa = [];
-
         foreach (self::matriz() as $rota => $linha) {
-            if ($admin) {
-                $mapa[$rota] = self::EDITAR;
-                continue;
-            }
-            $nivel = self::SEM_ACESSO;
-            foreach ($roles as $role) {
-                $nivel = max($nivel, $linha[$role] ?? self::SEM_ACESSO);
-            }
-            if ($nivel >= self::EDITAR) {
+            $nivel = self::nivelDaLinha($user, $rota, $linha);
+            if ($nivel !== self::SEM_ACESSO) {
                 $mapa[$rota] = $nivel;
             }
         }

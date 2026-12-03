@@ -87,7 +87,6 @@ const PATH_LABELS: Record<string, string> = {
     '/relatorios/boletim': 'Boletim do Aluno',
     '/relatorios/historico-escolar': 'Histórico Escolar',
     '/relatorios/termo-renovacao': 'Termo de Renovação',
-    '/relatorios/notas-por-unidade': 'Notas por Unidade',
     '/relatorios/mapa-notas-disciplina': 'Mapa de Notas',
     '/relatorios/frequencia-mensal': 'Frequência Mensal',
     '/relatorios/boletim-avaliativo': 'Boletim Avaliativo',

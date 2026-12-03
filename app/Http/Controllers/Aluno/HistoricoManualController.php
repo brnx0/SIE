@@ -25,18 +25,18 @@ use Inertia\Response;
  */
 class HistoricoManualController extends Controller
 {
-    private const PERFIS = ['admin', 'secretaria_escola', 'diretor'];
+    /** Tela da matriz que governa o histórico (leitura e lançamento). */
+    private const TELA = '/secretaria/historico-escolar';
 
     /** Situações que o sistema gera sozinho — não se lançam à mão. 21 = Inser. Automática. */
     private const SITUACOES_OCULTAS = [21];
 
-    private function autorizar(): void
+    /** Acesso pela matriz: ver exige acesso à tela; lançar/remover exige Editar. */
+    private function autorizar(bool $escrita = false): void
     {
-        abort_unless(
-            request()->user()?->hasAnyRole(self::PERFIS),
-            403,
-            'Perfil sem permissão para lançar histórico.'
-        );
+        $nivel = \App\Support\PermissaoTela::nivelParaRota(request()->user(), self::TELA);
+        abort_if($nivel === \App\Support\PermissaoTela::SEM_ACESSO, 403, 'Perfil sem permissão para o histórico escolar.');
+        abort_if($escrita && ! \App\Support\PermissaoTela::podeEditar($nivel), 403, 'Perfil só consulta o histórico escolar.');
     }
 
     /** Anos que o sistema já calcula (aprovados) — read-only, bloqueiam lançamento manual. */
@@ -161,7 +161,7 @@ class HistoricoManualController extends Controller
 
     public function salvar(Request $request, Aluno $aluno): RedirectResponse
     {
-        $this->autorizar();
+        $this->autorizar(escrita: true);
 
         // Nome de escola fora da rede vai sem acento, igual ao cadastro de escola
         // (StoreEscolaRequest). O front já tira, mas o payload não é confiável.
@@ -282,7 +282,7 @@ class HistoricoManualController extends Controller
 
     public function remover(Aluno $aluno, HistoricoManual $historicoManual): RedirectResponse
     {
-        $this->autorizar();
+        $this->autorizar(escrita: true);
 
         abort_unless((int) $historicoManual->hmn_aln_id === (int) $aluno->aln_id, 404);
 

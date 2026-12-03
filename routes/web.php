@@ -31,7 +31,6 @@ use App\Http\Controllers\Relatorio\ParecerDescritivoController;
 use App\Http\Controllers\Relatorio\BoletimController;
 use App\Http\Controllers\Relatorio\ConteudoMinistradoController;
 use App\Http\Controllers\Relatorio\BoletimAvaliativoController;
-use App\Http\Controllers\Relatorio\NotasPorUnidadeController;
 use App\Http\Controllers\Relatorio\MapaNotasDisciplinaController;
 use App\Http\Controllers\Relatorio\AtaFinalController;
 use App\Http\Controllers\Relatorio\DiagnosticoRelatorioController;
@@ -251,7 +250,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
     Route::get('relatorios', [RelatorioCentralController::class, 'index'])->name('relatorios.index');
     Route::get('relatorios-escola', [RelatorioCentralController::class, 'escola'])->name('relatorios.escola');
     Route::get('relatorios-diario', [RelatorioCentralController::class, 'diario'])->name('relatorios.diario');
-    Route::get('relatorios-secretaria', [RelatorioCentralController::class, 'secretaria'])->name('relatorios.secretaria')->middleware('role:admin,gestor_secretaria,diretor,secretaria_escola');
+    Route::get('relatorios-secretaria', [RelatorioCentralController::class, 'secretaria'])->name('relatorios.secretaria'); // gate: matriz (/relatorios-secretaria)
     Route::get('relatorios-pedagogico', [RelatorioCentralController::class, 'pedagogico'])->name('relatorios.pedagogico');
     // Cards dos relatórios da alimentação. Os relatórios em si moram em
     // routes/alimentacao.php, junto do resto do módulo.
@@ -293,11 +292,6 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
     Route::get('relatorios/boletim/alunos', [BoletimController::class, 'alunos'])->name('relatorios.boletim.alunos');
     Route::get('relatorios/boletim/gerar', [BoletimController::class, 'gerar'])->name('relatorios.boletim.gerar');
 
-    // Mapa de notas da turma
-    Route::get('relatorios/notas-por-unidade', [NotasPorUnidadeController::class, 'form'])->name('relatorios.notas-por-unidade.form');
-    Route::get('relatorios/notas-por-unidade/turmas', [NotasPorUnidadeController::class, 'turmas'])->name('relatorios.notas-por-unidade.turmas');
-    Route::get('relatorios/notas-por-unidade/unidades', [NotasPorUnidadeController::class, 'unidades'])->name('relatorios.notas-por-unidade.unidades');
-    Route::get('relatorios/notas-por-unidade/gerar', [NotasPorUnidadeController::class, 'gerar'])->name('relatorios.notas-por-unidade.gerar');
     Route::get('relatorios/mapa-notas-disciplina', [MapaNotasDisciplinaController::class, 'form'])->name('relatorios.mapa-notas-disciplina.form');
     Route::get('relatorios/mapa-notas-disciplina/turmas', [MapaNotasDisciplinaController::class, 'turmas'])->name('relatorios.mapa-notas-disciplina.turmas');
     Route::get('relatorios/mapa-notas-disciplina/disciplinas', [MapaNotasDisciplinaController::class, 'disciplinas'])->name('relatorios.mapa-notas-disciplina.disciplinas');
@@ -532,7 +526,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
         Route::post('quadro-horario/{turma}/horarios', [\App\Http\Controllers\Diario\QuadroHorarioController::class, 'store'])->name('quadro-horario.store');
         Route::delete('quadro-horario/{turma}/horarios/{turmaHorario}', [\App\Http\Controllers\Diario\QuadroHorarioController::class, 'destroy'])->name('quadro-horario.destroy');
     });
-    Route::prefix('api/diario')->name('api.diario.')->middleware('role:professor,coordenador,coordenador_interno,secretaria_escola')->group(function () {
+    Route::prefix('api/diario')->name('api.diario.')->middleware('tela.api:/diario,/diario/planos')->group(function () {
         // Diário de Classe — lookups de contexto
         Route::get('contexto/escolas', [\App\Http\Controllers\Diario\DiarioController::class, 'lookupEscolas'])->name('contexto.escolas');
         Route::get('contexto/turmas', [\App\Http\Controllers\Diario\DiarioController::class, 'lookupTurmas'])->name('contexto.turmas');
@@ -578,8 +572,8 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
         Route::get('planos/indicadores', [\App\Http\Controllers\Diario\PlanoAulaController::class, 'lookupIndicadores'])->name('planos.indicadores');
     });
 
-    // Lookups do Plano de Aula AEE — quem cadastra/valida plano AEE.
-    Route::prefix('api/diario')->name('api.diario.')->middleware('role:professor_aee,coordenador_interno,gestor_secretaria')->group(function () {
+    // Lookups do Plano de Aula AEE — quem cadastra/valida plano AEE (pela matriz).
+    Route::prefix('api/diario')->name('api.diario.')->middleware('tela.api:/diario/planos-aee,/coordenador-interno/planos-aee')->group(function () {
         Route::get('planos-aee/escolas', [\App\Http\Controllers\Diario\PlanoAeeController::class, 'lookupEscolas'])->name('planos-aee.escolas');
         Route::get('planos-aee/turmas', [\App\Http\Controllers\Diario\PlanoAeeController::class, 'lookupTurmas'])->name('planos-aee.turmas');
     });
@@ -588,7 +582,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
     Route::prefix('diario-aee')->name('diario-aee.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Diario\DiarioAeeController::class, 'index'])->name('index');
     });
-    Route::prefix('api/diario-aee')->name('api.diario-aee.')->middleware('role:professor_aee,gestor_secretaria,secretaria_escola')->group(function () {
+    Route::prefix('api/diario-aee')->name('api.diario-aee.')->middleware('tela.api:/diario-aee')->group(function () {
         Route::get('contexto/escolas', [\App\Http\Controllers\Diario\DiarioAeeController::class, 'lookupEscolas'])->name('contexto.escolas');
         Route::get('contexto/turmas', [\App\Http\Controllers\Diario\DiarioAeeController::class, 'lookupTurmas'])->name('contexto.turmas');
         Route::get('contexto/unidades', [\App\Http\Controllers\Diario\DiarioAeeController::class, 'lookupUnidades'])->name('contexto.unidades');
@@ -610,7 +604,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
     Route::prefix('diario-atividade')->name('diario-atividade.')->group(function () {
         Route::get('/', [\App\Http\Controllers\Diario\DiarioAtividadeController::class, 'index'])->name('index');
     });
-    Route::prefix('api/diario-atividade')->name('api.diario-atividade.')->middleware('role:professor,gestor_secretaria')->group(function () {
+    Route::prefix('api/diario-atividade')->name('api.diario-atividade.')->middleware('tela.api:/diario-atividade')->group(function () {
         Route::get('contexto/escolas', [\App\Http\Controllers\Diario\DiarioAtividadeController::class, 'lookupEscolas'])->name('contexto.escolas');
         Route::get('contexto/turmas', [\App\Http\Controllers\Diario\DiarioAtividadeController::class, 'lookupTurmas'])->name('contexto.turmas');
         Route::get('contexto/unidades', [\App\Http\Controllers\Diario\DiarioAtividadeController::class, 'lookupUnidades'])->name('contexto.unidades');
@@ -630,7 +624,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
         Route::get('planos/{plano}/pdf', [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'pdf'])->name('planos.pdf');
         Route::get('planos/{plano}/anexos/{anexo}', [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'anexo'])->name('planos.anexo');
     });
-    Route::prefix('api/coordenador')->name('api.coordenador.')->middleware('role:coordenador')->group(function () {
+    Route::prefix('api/coordenador')->name('api.coordenador.')->middleware('tela.api:/coordenador/planos')->group(function () {
         Route::get('planos/{plano}',          [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'show'])->name('planos.show');
         Route::get('planos-lookup/anos',      [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'lookupAnos'])->name('planos.anos');
         Route::get('planos-lookup/escolas',   [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'lookupEscolas'])->name('planos.escolas');
@@ -639,13 +633,13 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
         Route::get('planos-lookup/turmas',    [\App\Http\Controllers\Coordenador\PlanoValidacaoController::class, 'lookupTurmas'])->name('planos.turmas');
     });
 
-    // Coordenador Pedagógico Interno — Validação de Planos AEE (governado pela matriz)
+    // Validação de Planos AEE — feita pelo Pedagógico (governado pela matriz)
     Route::prefix('coordenador-interno')->name('coordenador-interno.')->group(function () {
         Route::get('planos-aee', [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'index'])->name('planos-aee.index');
         Route::put('planos-aee/{plano}/status', [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'update'])->name('planos-aee.status');
         Route::get('planos-aee/{plano}/pdf', [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'pdf'])->name('planos-aee.pdf');
     });
-    Route::prefix('api/coordenador-interno')->name('api.coordenador-interno.')->middleware('role:coordenador_interno')->group(function () {
+    Route::prefix('api/coordenador-interno')->name('api.coordenador-interno.')->middleware('tela.api:/coordenador-interno/planos-aee')->group(function () {
         Route::get('planos-aee/{plano}',         [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'show'])->name('planos-aee.show');
         Route::get('planos-aee-lookup/anos',     [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'lookupAnos'])->name('planos-aee.anos');
         Route::get('planos-aee-lookup/escolas',  [\App\Http\Controllers\Coordenador\PlanoAeeValidacaoController::class, 'lookupEscolas'])->name('planos-aee.escolas');
@@ -654,7 +648,7 @@ Route::middleware(['auth', 'verified', 'tela'])->group(function () {
 
     // Secretaria Escolar — geração de acessos de professores
     // Relatório Conteúdo Ministrado — área Pedagógica (coordenação). URL/nome mantidos.
-    Route::prefix('secretaria')->name('secretaria.')->middleware('role:coordenador')->group(function () {
+    Route::prefix('secretaria')->name('secretaria.')->middleware('tela.api:/relatorios-pedagogico')->group(function () {
         Route::get('conteudo-ministrado', [SecretariaConteudoMinistradoController::class, 'form'])->name('conteudo-ministrado.form');
         Route::get('conteudo-ministrado/turmas', [SecretariaConteudoMinistradoController::class, 'turmas'])->name('conteudo-ministrado.turmas');
         Route::get('conteudo-ministrado/unidades', [SecretariaConteudoMinistradoController::class, 'unidades'])->name('conteudo-ministrado.unidades');

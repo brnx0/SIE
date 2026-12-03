@@ -46,6 +46,7 @@ class DiarioAeeController extends Controller
                     ->whereNull('t.tur_deleted_at')
                     ->where('t.tur_modalidade', 'AEE')
                     ->when($anlId, fn ($q) => $q->where('t.tur_anl_id', $anlId))
+                    ->when(is_array($ids = $this->escolasDoDiario($user)), fn ($q) => $q->whereIn('t.tur_esc_id', $ids))
                     ->select('e.esc_id', 'e.esc_nome')
                     ->distinct()
                     ->orderBy('e.esc_nome')
@@ -79,13 +80,17 @@ class DiarioAeeController extends Controller
         $anlId = (int) $request->input('anl_id');
         $escId = (int) $request->input('esc_id');
 
-        $base = ($funId && ! $this->veTudoNoDiario($user, '/diario-aee'))
+        $veTudo = $this->veTudoNoDiario($user, '/diario-aee');
+        $base = ($funId && ! $veTudo)
             ? DB::table('edu_turma_professor as tp')
                 ->join('edu_turma as t', 't.tur_id', '=', 'tp.tup_tur_id')
                 ->where('tp.tup_fun_id', $funId)
                 ->whereNull('tp.tup_dis_id')
                 ->whereNull('tp.tup_deleted_at')
             : DB::table('edu_turma as t');
+        if ($veTudo && is_array($ids = $this->escolasDoDiario($user))) {
+            $base->whereIn('t.tur_esc_id', $ids);
+        }
 
         $turmas = $base
             ->join('edu_escola as e', 'e.esc_id', '=', 't.tur_esc_id')

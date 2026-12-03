@@ -15,7 +15,7 @@ abstract class Controller
 {
     /**
      * Nível efetivo do usuário na tela da request atual (matriz de permissão).
-     * 0 = sem acesso, 1 = ver+editar, 2 = só visualizar.
+     * 0 = sem acesso, 1 = editar (sem excluir), 2 = só visualizar, 3 = editar + excluir.
      */
     protected function nivelTela(?Request $request = null): int
     {
@@ -35,14 +35,27 @@ abstract class Controller
     }
 
     /**
-     * "Vê tudo" nos lookups do diário (escolas/turmas): admin/gestor global, OU
-     * perfil só-visualização (nível 2) na tela informada — ex.: secretaria vendo
-     * o Diário. Usa a rota EXPLÍCITA da tela porque os lookups vivem em `api/*`.
+     * "Vê tudo" nos lookups do diário (escolas/turmas): perfil de rede (admin,
+     * supervisão, gestor) OU perfil só-visualização (nível 2) na tela informada —
+     * ex.: coordenação/secretaria consultando o Diário. Usa a rota EXPLÍCITA da
+     * tela porque os lookups vivem em `api/*`. O recorte por escola de lotação
+     * vem de escolasDoDiario().
      */
     protected function veTudoNoDiario($user, string $rota): bool
     {
-        return $user->isGestorGlobal()
+        return \App\Support\UserAccess::semFiltroLotacao($user)
             || PermissaoTela::nivelParaRota($user, $rota) === PermissaoTela::VISUALIZAR;
+    }
+
+    /**
+     * Escolas que o consultor do diário enxerga: null = rede inteira (perfis de
+     * rede); senão as da lotação ativa. Só faz sentido no ramo veTudoNoDiario().
+     *
+     * @return array<int,int>|null
+     */
+    protected function escolasDoDiario($user): ?array
+    {
+        return \App\Support\UserAccess::escolasIds($user);
     }
 
     /**
@@ -60,6 +73,10 @@ abstract class Controller
         abort_unless($user, 403, 'Acesso restrito.');
 
         if ($user->isAdmin() || $this->veTudoNoDiario($user, $rota)) {
+            return;
+        }
+        // Qualquer nível na matriz (ex.: monitor com Editar no Diário Atividade).
+        if (PermissaoTela::nivelParaRota($user, $rota) !== PermissaoTela::SEM_ACESSO) {
             return;
         }
 

@@ -245,8 +245,9 @@ O `DatabaseSeeder` cria:
 
 **Modelo de roles:** não existe coluna `role` em `users`. As roles ficam na tabela
 **`user_roles`** (pivot). Use `$user->syncRoles(['admin', ...])`. Roles válidas em
-`App\Models\User::ROLES`: `professor`, `professor_aee`, `coordenador`,
-`coordenador_interno`, `diretor`, `secretaria_escola`, `admin`.
+`App\Models\User::ROLES`: `admin`, `supervisao`, `gestor_secretaria`, `professor`,
+`professor_aee`, `coordenador`, `diretor`, `secretaria_escola`, `pedagogico`, `monitor`,
+`nutricionista`, `almoxarife`.
 
 ---
 

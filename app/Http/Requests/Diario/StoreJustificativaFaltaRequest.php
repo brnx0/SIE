@@ -8,7 +8,8 @@ class StoreJustificativaFaltaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasAnyRole(['secretaria_escola', 'admin']) ?? false;
+        // Quem grava é decidido pela matriz de telas (middleware `tela`: Editar/Editar + excluir).
+        return $this->user() !== null;
     }
 
     public function rules(): array

@@ -13,7 +13,7 @@ class UserAccess
      * Roles globais sem lotação: enxergam todos os dados sem filtro de escola.
      * Não possuem vínculo de lotação, então não há escola a filtrar.
      */
-    public const ROLES_SEM_FILTRO_LOTACAO = ['admin', 'gestor_secretaria', 'coordenador_interno', 'nutricionista', 'almoxarife', 'nucleo_atendimento'];
+    public const ROLES_SEM_FILTRO_LOTACAO = ['admin', 'supervisao', 'gestor_secretaria', 'pedagogico', 'nutricionista', 'almoxarife'];
 
     /**
      * Usuário que vê tudo sem filtro de lotação (admin e demais roles globais).
@@ -27,7 +27,7 @@ class UserAccess
      * Retorna IDs de escolas em que o usuário tem lotação ativa hoje.
      *
      * Convenção:
-     * - Role global sem lotação (admin/gestor_secretaria/coordenador_interno) → null
+     * - Role global sem lotação (admin/supervisao/gestor_secretaria/...) → null
      *   (sinaliza "sem filtro" para callers; SQL aplica filtro só se array)
      * - Sem fun_id ou sem lotação ativa → [] (caller deve interpretar como acesso negado)
      */

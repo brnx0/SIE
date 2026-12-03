@@ -85,7 +85,7 @@ class JustificativaFaltaController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => $escolas,
             'userEscola'  => $escDefault,
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'motivos'     => MotivoBaixaFrequencia::where('mbf_fl_ativo', true)->orderBy('mbf_descricao')->get(['mbf_id', 'mbf_descricao']),
         ]);
     }

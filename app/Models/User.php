@@ -19,19 +19,17 @@ class User extends Authenticatable
 
     public const ROLES = [
         'admin'                => 'Administrador',
+        'supervisao'           => 'Supervisão',
         'gestor_secretaria'    => 'Gestor Secretaria',
         'professor'            => 'Professor',
         'professor_aee'        => 'Prof AEE',
         'coordenador'          => 'Coordenador',
-        'coordenador_interno'  => 'Coord. Interno',
         'diretor'              => 'Diretor/Vice',
         'secretaria_escola'    => 'Secretaria',
         'pedagogico'           => 'Pedagógico',
         'monitor'              => 'Monitor',
-        'matricula_censo'      => 'Matrícula/Censo',
         'nutricionista'        => 'Nutricionista',
         'almoxarife'           => 'Almoxarife',
-        'nucleo_atendimento'   => 'Núcleo de Atendimento',
     ];
 
     protected $fillable = [
@@ -87,12 +85,13 @@ class User extends Authenticatable
     }
 
     /**
-     * Gestor equiparado ao administrador (acesso total nas telas de diário
-     * AEE / Atividade). Admin ou gestor_secretaria.
+     * Perfil de rede equiparado ao administrador na LEITURA das telas de diário
+     * (vê todas as escolas/turmas). Admin, Supervisão ou Gestor Secretaria.
+     * A escrita é decidida pela matriz de telas (middleware `tela`/`tela.api`).
      */
     public function isGestorGlobal(): bool
     {
-        return $this->hasAnyRole(['admin', 'gestor_secretaria']);
+        return $this->hasAnyRole(['admin', 'supervisao', 'gestor_secretaria']);
     }
 
     public function syncRoles(array $roles): void

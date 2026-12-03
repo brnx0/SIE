@@ -25,7 +25,7 @@ class EquipeGestoraController extends Controller
         return Inertia::render('relatorios/EquipeGestora/Form', [
             'escolas'    => UserAccess::escolasVisiveis($user),
             'userEscola' => UserAccess::escolaDefault($user),
-            'isAdmin'    => $user->isAdmin(),
+            'isAdmin'    => \App\Support\UserAccess::semFiltroLotacao($user),
             'tipos'      => collect(CargoGestao::ROTULOS)
                 ->map(fn ($rotulo, $tipo) => ['id' => $tipo, 'label' => $rotulo])
                 ->values(),

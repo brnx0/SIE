@@ -12,7 +12,7 @@ import { BookOpen, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next';
 import { ref, watch } from 'vue';
 import { usePermissao } from '@/composables/usePermissao';
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const props = defineProps<{
     segmentos: Paginated<Segmento>;
@@ -129,7 +129,7 @@ const remove = (seg: Segmento) => {
                                         <Link :href="`/segmentos/${seg.seg_id}/edit`">
                                             <Button variant="ghost" size="sm" title="Editar"><Pencil class="size-4" /></Button>
                                         </Link>
-                                        <Button
+                                        <Button v-if="podeExcluir"
                                             variant="ghost"
                                             size="sm"
                                             title="Remover"

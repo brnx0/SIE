@@ -11,10 +11,8 @@ class UpdateStatusPlanoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $user = $this->user();
-        if (!$user) return false;
-        if ($user->isAdmin()) return true;
-        return $user->hasRole('coordenador');
+        // Quem grava é decidido pela matriz de telas (middleware `tela`: Editar/Editar + excluir).
+        return $this->user() !== null;
     }
 
     public function rules(): array
@@ -40,7 +38,7 @@ class UpdateStatusPlanoRequest extends FormRequest
 
             $user = $this->user();
 
-            if ($user->isAdmin()) {
+            if (\App\Support\UserAccess::semFiltroLotacao($user)) {
                 return;
             }
 

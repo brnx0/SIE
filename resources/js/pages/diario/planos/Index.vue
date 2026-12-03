@@ -21,7 +21,7 @@ const props = defineProps<{
 
 // Nível 2 na tela = só consulta (coordenação/pedagógico). Quem cria é admin,
 // gestor da secretaria e professor — todos nível 1.
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 const podeCriar = computed(() => !isReadOnly.value);
 
 const search = ref(props.filters.search ?? '');
@@ -165,7 +165,7 @@ const fmtDate = (d: string) => {
                                     <Link :href="`/diario/planos/${p.dpa_id}/edit`">
                                         <Button variant="ghost" size="sm"><Pencil class="size-4" /></Button>
                                     </Link>
-                                    <Button v-if="p.dpa_status === 'pendente'" variant="ghost" size="sm"
+                                    <Button v-if="(p.dpa_status === 'pendente') && podeExcluir" variant="ghost" size="sm"
                                         class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30"
                                         @click="remove(p)">
                                         <Trash2 class="size-4" />

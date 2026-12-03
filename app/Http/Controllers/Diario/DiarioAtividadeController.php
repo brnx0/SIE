@@ -39,13 +39,14 @@ class DiarioAtividadeController extends Controller
         $funId = (int) $user->fun_id;
         $anlId = (int) $request->input('anl_id');
 
-        if ($user->isGestorGlobal() || ! $funId) {
+        if ($this->veTudoNoDiario($user, '/diario-atividade') || ! $funId) {
             return response()->json(
                 DB::table('edu_turma as t')
                     ->join('edu_escola as e', 'e.esc_id', '=', 't.tur_esc_id')
                     ->whereNull('t.tur_deleted_at')
                     ->where('t.tur_modalidade', 'ATIVIDADE')
                     ->when($anlId, fn ($q) => $q->where('t.tur_anl_id', $anlId))
+                    ->when(is_array($ids = $this->escolasDoDiario($user)), fn ($q) => $q->whereIn('t.tur_esc_id', $ids))
                     ->select('e.esc_id', 'e.esc_nome')
                     ->distinct()
                     ->orderBy('e.esc_nome')
@@ -79,13 +80,17 @@ class DiarioAtividadeController extends Controller
         $anlId = (int) $request->input('anl_id');
         $escId = (int) $request->input('esc_id');
 
-        $base = ($funId && ! $user->isGestorGlobal())
+        $veTudo = $this->veTudoNoDiario($user, '/diario-atividade');
+        $base = ($funId && ! $veTudo)
             ? DB::table('edu_turma_professor as tp')
                 ->join('edu_turma as t', 't.tur_id', '=', 'tp.tup_tur_id')
                 ->where('tp.tup_fun_id', $funId)
                 ->whereNull('tp.tup_dis_id')
                 ->whereNull('tp.tup_deleted_at')
             : DB::table('edu_turma as t');
+        if ($veTudo && is_array($ids = $this->escolasDoDiario($user))) {
+            $base->whereIn('t.tur_esc_id', $ids);
+        }
 
         $turmas = $base
             ->join('edu_escola as e', 'e.esc_id', '=', 't.tur_esc_id')
@@ -132,9 +137,10 @@ class DiarioAtividadeController extends Controller
 
     // ============ Helpers ============
 
+    /** Leitura do Diário Atividade: quem tem a tela na matriz (monitor lança; demais consultam). */
     private function abortIfNotProfessor(): void
     {
-        abort_unless(request()->user(), 403);
+        $this->abortIfNaoPodeVerDiario('/diario-atividade', 'monitor');
     }
 
     private function resumoProfessor($user): array

@@ -37,7 +37,7 @@ const apply = (resetPage = false) => {
 watch(search, () => { if (timer) clearTimeout(timer); timer = setTimeout(() => apply(true), 300); });
 watch([tpqId, situacao, perPage], () => apply(true));
 
-const { isReadOnly } = usePermissao();
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Perguntas do Questionário', href: '/alimentacao/perguntas' }];
 
@@ -297,7 +297,7 @@ const remover = (p: PerguntaLinha) => {
                                             <Pencil class="size-4" />
                                         </Button>
                                         <Button
-                                            v-if="!isReadOnly"
+                                            v-if="podeExcluir"
                                             variant="ghost"
                                             size="sm"
                                             :disabled="p.usada"

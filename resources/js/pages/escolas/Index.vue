@@ -9,12 +9,10 @@ import { type BreadcrumbItem, type Paginated } from '@/types';
 import type { Escola } from '@/types/escola';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Building2, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { usePermissao } from '@/composables/usePermissao';
 
-const { isReadOnly, hasRole } = usePermissao();
-// Perfil Matrícula/Censo abre a escola p/ editar só a aba Censo.
-const podeEditar = computed(() => !isReadOnly.value || hasRole('matricula_censo'));
+const { isReadOnly, podeExcluir } = usePermissao();
 
 const props = defineProps<{
     escolas: Paginated<Escola>;
@@ -133,13 +131,13 @@ const situacaoClass = (s: number) => {
                                             <Eye class="size-4 text-brand-600" />
                                         </Button>
                                     </Link>
-                                    <Link v-if="podeEditar" :href="`/escolas/${esc.esc_id}/edit`">
+                                    <Link v-if="!isReadOnly" :href="`/escolas/${esc.esc_id}/edit`">
                                         <Button variant="ghost" size="sm" title="Editar">
                                             <Pencil class="size-4" />
                                         </Button>
                                     </Link>
                                     <template v-if="!isReadOnly">
-                                        <Button variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(esc)">
+                                        <Button v-if="podeExcluir" variant="ghost" size="sm" title="Remover" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-900/30" @click="remove(esc)">
                                             <Trash2 class="size-4" />
                                         </Button>
                                     </template>

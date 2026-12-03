@@ -10,13 +10,11 @@ use Mpdf\Mpdf;
 
 class HistoricoEscolarController extends Controller
 {
-    /** Perfis autorizados a emitir o histórico. */
-    private const PERFIS = ['admin', 'secretaria_escola', 'diretor'];
-
+    /** Emite quem tem acesso à tela Histórico Escolar na matriz. */
     private function autorizar(): void
     {
-        abort_unless(
-            request()->user()?->hasAnyRole(self::PERFIS),
+        abort_if(
+            \App\Support\PermissaoTela::nivelParaRota(request()->user(), '/secretaria/historico-escolar') === \App\Support\PermissaoTela::SEM_ACESSO,
             403,
             'Perfil sem permissão para emitir histórico.'
         );

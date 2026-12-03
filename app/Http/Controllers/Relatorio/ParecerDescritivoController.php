@@ -26,7 +26,7 @@ class ParecerDescritivoController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
         ]);
     }
 
@@ -61,7 +61,7 @@ class ParecerDescritivoController extends Controller
             return response()->json([]);
         }
 
-        $porEscola = $user->isAdmin() || UserAccess::acessoPorEscola($user);
+        $porEscola = UserAccess::semFiltroLotacao($user) || UserAccess::acessoPorEscola($user);
 
         // Secretaria só enxerga turmas de escolas onde tem lotação.
         if (UserAccess::acessoPorEscola($user)) {
@@ -208,7 +208,7 @@ class ParecerDescritivoController extends Controller
 
         // Admin sem restrição; secretaria pela lotação; professor só onde leciona.
         $user = auth()->user();
-        if (! $user->isAdmin()) {
+        if (! UserAccess::semFiltroLotacao($user)) {
             if (UserAccess::acessoPorEscola($user)) {
                 $ids = UserAccess::escolasIds($user);
                 abort_unless(is_array($ids) && in_array((int) $turma->tur_esc_id, $ids, true), 403, 'Você não tem lotação na escola desta turma.');

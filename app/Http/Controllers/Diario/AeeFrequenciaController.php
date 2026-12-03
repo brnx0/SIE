@@ -99,7 +99,7 @@ class AeeFrequenciaController extends Controller
         $planosQ = DiarioPlanoAee::query()
             ->where('dae_tur_id', $turId)
             ->whereIn('dae_status', [DiarioPlanoAee::STATUS_PENDENTE, DiarioPlanoAee::STATUS_APROVADO]);
-        if (! $user->isGestorGlobal()) {
+        if (! $user->isGestorGlobal() && ! $this->soConsultaAee($request)) {
             $planosQ->where('dae_user_id', (int) $user->id);
         }
         $planos = $planosQ

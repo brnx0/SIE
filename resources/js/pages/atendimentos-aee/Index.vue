@@ -12,6 +12,9 @@ import type { AtendimentoAee } from '@/types/parametro';
 import { Head, router } from '@inertiajs/vue3';
 import { CheckCircle2, Loader2, Pencil, Plus, Trash2, X, XCircle } from 'lucide-vue-next';
 import { computed, reactive, ref } from 'vue';
+import { usePermissao } from '@/composables/usePermissao';
+
+const { podeExcluir, isReadOnly } = usePermissao();
 
 const props = defineProps<{
     atendimentosAee: AtendimentoAee[];
@@ -132,7 +135,7 @@ const toggleAtivo = (a: AtendimentoAee) => {
                 </div>
                 <div class="flex items-center gap-2">
                     <RefreshButton />
-                    <Button v-if="!showForm" type="button" class="bg-brand-600 hover:bg-brand-700" @click="openForm">
+                    <Button v-if="!showForm && !isReadOnly" type="button" class="bg-brand-600 hover:bg-brand-700" @click="openForm">
                         <Plus class="mr-2 size-4" /> Novo Atendimento
                     </Button>
                 </div>
@@ -230,6 +233,7 @@ const toggleAtivo = (a: AtendimentoAee) => {
                                 </td>
                                 <td class="px-3 py-2 text-center">
                                     <button
+                                        :disabled="isReadOnly"
                                         type="button"
                                         class="rounded p-1 hover:bg-muted"
                                         :title="a.ate_fl_ativo ? 'Clique p/ inativar' : 'Clique p/ ativar'"
@@ -241,10 +245,10 @@ const toggleAtivo = (a: AtendimentoAee) => {
                                 </td>
                                 <td class="px-3 py-2 text-right">
                                     <div class="flex justify-end gap-1">
-                                        <Button type="button" variant="ghost" size="sm" @click="startEdit(a)" aria-label="Editar">
+                                        <Button v-if="!isReadOnly" type="button" variant="ghost" size="sm" @click="startEdit(a)" aria-label="Editar">
                                             <Pencil class="size-4" />
                                         </Button>
-                                        <Button
+                                        <Button v-if="podeExcluir"
                                             type="button"
                                             variant="ghost"
                                             size="sm"

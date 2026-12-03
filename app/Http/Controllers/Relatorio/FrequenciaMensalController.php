@@ -35,7 +35,7 @@ class FrequenciaMensalController extends Controller
             'anosLetivos' => AnoLetivo::orderByDesc('anl_ano')->get(['anl_id', 'anl_ano']),
             'escolas'     => UserAccess::escolasVisiveis($user),
             'userEscola'  => UserAccess::escolaDefault($user),
-            'isAdmin'     => $user->isAdmin(),
+            'isAdmin'     => \App\Support\UserAccess::semFiltroLotacao($user),
             'meses'       => collect(self::MESES)->map(fn ($nome, $num) => ['id' => $num, 'label' => $nome])->values(),
         ]);
     }

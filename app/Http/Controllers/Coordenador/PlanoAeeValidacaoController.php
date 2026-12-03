@@ -166,9 +166,14 @@ class PlanoAeeValidacaoController extends Controller
     {
         $this->abortIfNotCoordenadorInterno();
 
+        // Pedagógico só vê as escolas da lotação (as mesmas cujos planos ele
+        // pode abrir/validar); perfis de rede veem todas.
+        $escolaIds = \App\Support\UserAccess::escolasIds($request->user());
+
         return response()->json(
             DB::table('edu_escola')
                 ->whereNull('esc_deleted_at')
+                ->when($escolaIds !== null, fn ($q) => $q->whereIn('esc_id', $escolaIds))
                 ->orderBy('esc_nome')
                 ->select('esc_id', 'esc_nome')
                 ->get()
@@ -218,7 +223,8 @@ class PlanoAeeValidacaoController extends Controller
 
     private function abortIfNotLotadoNaEscolaDoPlano(DiarioPlanoAee $plano, Request $request): void
     {
-        if ($request->user()->isAdmin()) {
+        // Perfis de rede (gestor, supervisão) não têm lotação: veem todos os planos.
+        if (\App\Support\UserAccess::semFiltroLotacao($request->user())) {
             return;
         }
         $funId = (int) $request->user()->fun_id;

@@ -184,7 +184,7 @@ class PlanoAeeController extends Controller
             // logado — senão um admin/coordenador vendo o plano apareceria no lugar.
             'professor'   => $this->resumoProfessorDoPlano($plano),
             'anosLetivos' => $this->anosLetivosDoProfessor($funId),
-            'podeEditar'  => $request->user()->isAdmin()
+            'podeEditar'  => ($request->user()->isAdmin() && ! $this->soVisualizacaoTela($request))
                 || (int) $plano->dae_user_id === (int) $request->user()->id,
         ]);
     }
@@ -262,7 +262,7 @@ class PlanoAeeController extends Controller
         $user = $request->user();
         $funId = (int) $user->fun_id;
 
-        if ($user->isGestorGlobal() || ! $funId) {
+        if ($this->veTudoNoDiario($user, '/diario/planos-aee') || ! $funId) {
             return response()->json(
                 DB::table('edu_escola')
                     ->whereNull('esc_deleted_at')
@@ -301,7 +301,7 @@ class PlanoAeeController extends Controller
             return response()->json([]);
         }
 
-        if ($funId && ! $user->isGestorGlobal()) {
+        if ($funId && ! $this->veTudoNoDiario($user, '/diario/planos-aee')) {
             $temLotacao = DB::table('edu_funcionario_lotacao as l')
                 ->join('edu_funcionario_admissao as a', 'a.adm_id', '=', 'l.lot_adm_id')
                 ->where('a.adm_fun_id', $funId)
@@ -385,7 +385,7 @@ class PlanoAeeController extends Controller
 
     private function anosLetivosDoProfessor(int $funId): array
     {
-        if (! $funId || request()->user()->isGestorGlobal()) {
+        if (! $funId || $this->veTudoNoDiario(request()->user(), '/diario/planos-aee')) {
             return AnoLetivo::query()
                 ->whereNull('anl_deleted_at')
                 ->orderByDesc('anl_ano')
