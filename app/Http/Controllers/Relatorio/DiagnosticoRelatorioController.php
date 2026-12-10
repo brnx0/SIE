@@ -134,7 +134,6 @@ class DiagnosticoRelatorioController extends Controller
             ],
             'unidades' => $unidades->values(),
             'opcoes'   => \App\Models\Parametro\TermoDiagnostico::rotulos(),
-            'siglas'   => \App\Models\Parametro\TermoDiagnostico::siglas(),
             'alunos'   => $alunosPayload,
         ]);
     }

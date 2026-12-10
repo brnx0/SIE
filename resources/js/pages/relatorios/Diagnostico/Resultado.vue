@@ -18,7 +18,6 @@ const props = defineProps<{
     filtros: { anl_ano: number; esc_nome: string; turma: string; disciplina: string; aluno: string | null };
     unidades: Unidade[];
     opcoes: Record<string, string>;
-    siglas?: Record<string, string>;
     alunos: Aluno[];
 }>();
 
@@ -28,9 +27,6 @@ const tabId = inject(TAB_ID, null);
 const tabStore = useTabStore();
 const isActiveTab = computed(() => !tabId || tabId === tabStore.activeId);
 
-// Siglas parametrizadas (Termos da avaliação diagnóstica); o fixo é só fallback.
-const SIGLA_PADRAO: Record<string, string> = { autonomia: 'A', apoio: 'Ap', nao_realiza: 'NR', nao_trabalha: 'NT' };
-const SIGLA = computed<Record<string, string>>(() => ({ ...SIGLA_PADRAO, ...(props.siglas ?? {}) }));
 const COR: Record<string, string> = {
     autonomia: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
     apoio: 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300',
@@ -38,9 +34,9 @@ const COR: Record<string, string> = {
     nao_trabalha: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
-const opcoesKeys = computed(() => Object.keys(props.opcoes));
 const temIndicadores = computed(() => props.alunos.some((a) => a.linhas.length));
-const sigla = (k: string | null) => (k ? SIGLA.value[k] ?? '?' : '—');
+// Relatório mostra a descrição do termo (parametrizada em Termos da avaliação diagnóstica), não a sigla.
+const descricao = (k: string | null) => (k ? props.opcoes[k] ?? k : '—');
 const imprimir = () => window.print();
 </script>
 
@@ -79,13 +75,11 @@ const imprimir = () => window.print();
                             <tbody>
                                 <tr v-for="(l, li) in a.linhas" :key="li">
                                     <td class="dg-ind">{{ l.ind_descricao }}</td>
-                                    <td v-for="(v, vi) in l.valores" :key="vi" class="dg-per">{{ sigla(v) }}</td>
+                                    <td v-for="(v, vi) in l.valores" :key="vi" class="dg-per">{{ descricao(v) }}</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-
-                    <div class="dg-leg"><b>Legenda:</b> <span v-for="k in opcoesKeys" :key="k">{{ SIGLA[k] }} = {{ opcoes[k] }}&nbsp;&nbsp;</span></div>
                 </template>
             </div>
         </div>
@@ -111,15 +105,6 @@ const imprimir = () => window.print();
                 <div class="mt-0.5 text-muted-foreground">Aluno: {{ filtros.aluno ?? 'Todos' }} · {{ alunos.length }} aluno(s)</div>
             </div>
 
-            <!-- Legenda -->
-            <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                <span class="font-semibold text-muted-foreground">Legenda:</span>
-                <span v-for="k in opcoesKeys" :key="k" class="inline-flex items-center gap-1.5">
-                    <span :class="['inline-flex size-6 items-center justify-center rounded text-[11px] font-bold', COR[k]]">{{ SIGLA[k] }}</span>
-                    {{ opcoes[k] }}
-                </span>
-            </div>
-
             <div v-if="!alunos.length" class="rounded-xl border bg-card py-12 text-center text-muted-foreground">Nenhum aluno encontrado.</div>
             <div v-else-if="!temIndicadores" class="rounded-xl border bg-card py-12 text-center text-muted-foreground">Nenhum indicador cadastrado para esta disciplina/série.</div>
 
@@ -141,7 +126,7 @@ const imprimir = () => window.print();
                                 <tr v-for="(l, li) in a.linhas" :key="li" class="hover:bg-muted/20">
                                     <td class="px-3 py-1.5">{{ l.ind_descricao }}</td>
                                     <td v-for="(v, vi) in l.valores" :key="vi" class="px-2 py-1.5 text-center">
-                                        <span v-if="v" :class="['inline-flex min-w-[34px] justify-center rounded px-1.5 py-0.5 text-[11px] font-bold', COR[v]]" :title="opcoes[v]">{{ sigla(v) }}</span>
+                                        <span v-if="v" :class="['inline-flex justify-center rounded px-2 py-0.5 text-xs font-semibold', COR[v]]">{{ descricao(v) }}</span>
                                         <span v-else class="text-muted-foreground">—</span>
                                     </td>
                                 </tr>
@@ -183,11 +168,10 @@ const imprimir = () => window.print();
     .dg-tbl th, .dg-tbl td { border: 1px solid #000; padding: 2px 5px; }
     .dg-tbl thead th { background: #f0f0f0; text-align: center; font-size: 8.5pt; }
     .dg-tbl .dg-ind { text-align: left; }
-    .dg-tbl .dg-per { width: 64px; text-align: center; font-weight: 700; }
+    .dg-tbl .dg-per { width: 92px; text-align: center; font-size: 8pt; }
     .dg-tbl td.dg-ind { font-size: 8.5pt; }
 
     .dg-vazio { padding: 16px; text-align: center; font-style: italic; }
-    .dg-leg { margin-top: 8px; font-size: 8pt; }
 
     thead { display: table-header-group; }
     tr { page-break-inside: avoid; }
