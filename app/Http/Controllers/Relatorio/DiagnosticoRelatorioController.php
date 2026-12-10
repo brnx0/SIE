@@ -17,9 +17,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Relatório das Avaliações por Diagnóstico. Por turma + disciplina, agrupa por
- * aluno e, ordenado por indicador, mostra a opção atribuída em CADA período
- * (unidade) daquele indicador. Por aluno ou todos de uma vez.
+ * Relatório das Avaliações por Diagnóstico. Por turma (+ disciplina opcional),
+ * agrupa por aluno → disciplina e, ordenado por indicador, mostra a opção
+ * atribuída em CADA período (unidade). Sem disciplina, traz todas as que o
+ * usuário pode ver na turma. Por aluno ou todos de uma vez.
  *
  * Reusa NotaLookups: turmas (professor → só lotação; admin/secretaria → todas),
  * disciplinas, alunos e autorizarTurma.
@@ -46,27 +47,41 @@ class DiagnosticoRelatorioController extends Controller
             'anl_id' => ['required', 'integer', 'exists:cfg_ano_letivo,anl_id'],
             'esc_id' => ['required', 'integer', 'exists:edu_escola,esc_id'],
             'tur_id' => ['required', 'integer', 'exists:edu_turma,tur_id'],
-            'dis_id' => ['required', 'integer', 'exists:edu_disciplina,dis_id'],
+            'dis_id' => ['nullable', 'integer', 'exists:edu_disciplina,dis_id'],
             'aln_id' => ['nullable', 'integer', 'exists:edu_aluno,aln_id'],
         ]);
 
         $this->autorizarTurma((int) $data['tur_id']);
-        $this->autorizarDisciplina((int) $data['tur_id'], (int) $data['dis_id']);
+        $disId = ! empty($data['dis_id']) ? (int) $data['dis_id'] : null;
+        if ($disId) {
+            $this->autorizarDisciplina((int) $data['tur_id'], $disId);
+        }
 
         $ano     = AnoLetivo::findOrFail($data['anl_id']);
         $escola  = Escola::findOrFail($data['esc_id']);
         $turma   = Turma::with('serie:ser_id,ser_nome')->findOrFail($data['tur_id']);
-        $disNome = (string) DB::table('edu_disciplina')->where('dis_id', $data['dis_id'])->value('dis_nome');
         $alnId   = ! empty($data['aln_id']) ? (int) $data['aln_id'] : null;
 
+        // Disciplinas do relatório: a escolhida ou todas as visíveis ao usuário na turma.
+        $disciplinas = $disId
+            ? DB::table('edu_disciplina')->where('dis_id', $disId)->get(['dis_id', 'dis_nome'])
+            : $this->disciplinasVisiveis((int) $turma->tur_id);
+        $disIds = $disciplinas->pluck('dis_id')->map(fn ($id) => (int) $id)->all();
+
         // Indicadores da série/disciplina (mesmo conjunto do lançamento — sem filtro de ano).
-        $indicadores = DB::table('edu_serie_indicador')
+        $indicadoresPorDis = DB::table('edu_serie_indicador')
             ->where('ind_ser_id', $turma->tur_ser_id)
-            ->where('ind_dis_id', $data['dis_id'])
+            ->whereIn('ind_dis_id', $disIds)
             ->where('ind_fl_ativo', true)
             ->whereNull('ind_deleted_at')
             ->orderBy('ind_id')
-            ->get(['ind_id', 'ind_descricao']);
+            ->get(['ind_id', 'ind_dis_id', 'ind_descricao'])
+            ->groupBy(fn ($i) => (int) $i->ind_dis_id);
+
+        // Sem disciplina escolhida, só entram as que têm indicador (as demais não usam diagnóstico).
+        if (! $disId) {
+            $disciplinas = $disciplinas->filter(fn ($d) => $indicadoresPorDis->has((int) $d->dis_id))->values();
+        }
 
         // Períodos (unidades) do ano → colunas.
         $unidades = DB::table('cfg_unidade')
@@ -92,7 +107,7 @@ class DiagnosticoRelatorioController extends Controller
         // Valores: [aln_id][ind_id][uni_id] => opcao.
         $valores = DiarioDiagnostico::query()
             ->where('dgn_tur_id', $turma->tur_id)
-            ->where('dgn_dis_id', $data['dis_id'])
+            ->whereIn('dgn_dis_id', $disIds)
             ->when($alnId, fn ($q) => $q->where('dgn_aln_id', $alnId))
             ->get(['dgn_aln_id', 'dgn_ind_id', 'dgn_uni_id', 'dgn_opcao']);
 
@@ -101,15 +116,18 @@ class DiagnosticoRelatorioController extends Controller
             $map[(int) $v->dgn_aln_id][(int) $v->dgn_ind_id][(int) $v->dgn_uni_id] = $v->dgn_opcao;
         }
 
-        $alunosPayload = $alunos->map(function ($m) use ($indicadores, $uniIds, $map) {
+        $alunosPayload = $alunos->map(function ($m) use ($disciplinas, $indicadoresPorDis, $uniIds, $map) {
             $alnId = (int) $m->aluno->aln_id;
 
             return [
                 'aln_nome'         => $m->aluno->aln_nome,
                 'aln_nr_matricula' => $m->aluno->aln_nr_matricula,
-                'linhas'           => $indicadores->map(fn ($ind) => [
-                    'ind_descricao' => $ind->ind_descricao,
-                    'valores'       => array_map(fn ($u) => $map[$alnId][(int) $ind->ind_id][$u] ?? null, $uniIds),
+                'disciplinas'      => $disciplinas->map(fn ($d) => [
+                    'dis_nome' => $d->dis_nome,
+                    'linhas'   => ($indicadoresPorDis->get((int) $d->dis_id) ?? collect())->map(fn ($ind) => [
+                        'ind_descricao' => $ind->ind_descricao,
+                        'valores'       => array_map(fn ($u) => $map[$alnId][(int) $ind->ind_id][$u] ?? null, $uniIds),
+                    ])->values(),
                 ])->values(),
             ];
         })->values();
@@ -129,13 +147,42 @@ class DiagnosticoRelatorioController extends Controller
                 'anl_ano'    => $ano->anl_ano,
                 'esc_nome'   => $escola->esc_nome,
                 'turma'      => trim(($turma->serie?->ser_nome ? $turma->serie->ser_nome . ' - ' : '') . $turma->tur_nome),
-                'disciplina' => $disNome,
+                'disciplina' => $disId ? (string) $disciplinas->first()?->dis_nome : null,
                 'aluno'      => $alnId ? ($alunos->first()?->aluno?->aln_nome) : null,
             ],
             'unidades' => $unidades->values(),
             'opcoes'   => \App\Models\Parametro\TermoDiagnostico::rotulos(),
             'alunos'   => $alunosPayload,
         ]);
+    }
+
+    /**
+     * Disciplinas da grade da turma que o usuário pode ver: admin/secretaria → todas;
+     * professor → só as que leciona na turma. Ordenadas pelo nome.
+     */
+    private function disciplinasVisiveis(int $turId): \Illuminate\Support\Collection
+    {
+        $user  = auth()->user();
+        $serId = DB::table('edu_turma')->where('tur_id', $turId)->value('tur_ser_id');
+        if (! $serId) {
+            return collect();
+        }
+
+        $q = DB::table('edu_grade_disciplinar as gd')
+            ->join('edu_disciplina as d', 'd.dis_id', '=', 'gd.grd_dis_id')
+            ->where('gd.grd_ser_id', $serId)
+            ->where('gd.grd_fl_ativo', true)
+            ->tap(fn ($q) => \App\Support\DisciplinasTurma::restringir($q, $turId));
+
+        if (! UserAccess::semFiltroLotacao($user) && ! UserAccess::acessoPorEscola($user)) {
+            $q->whereIn('d.dis_id', DB::table('edu_turma_professor')
+                ->where('tup_fun_id', (int) $user->fun_id)
+                ->where('tup_tur_id', $turId)
+                ->whereNull('tup_deleted_at')
+                ->select('tup_dis_id'));
+        }
+
+        return $q->select('d.dis_id', 'd.dis_nome')->distinct()->orderBy('d.dis_nome')->get();
     }
 
     /** Professor (não admin/secretaria) só pode emitir disciplina que leciona na turma. */

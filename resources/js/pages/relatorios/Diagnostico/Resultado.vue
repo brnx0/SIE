@@ -10,12 +10,13 @@ import { computed, inject } from 'vue';
 
 interface Unidade { uni_id: number; label: string }
 interface Linha { ind_descricao: string; valores: (string | null)[] }
-interface Aluno { aln_nome: string; aln_nr_matricula: string | null; linhas: Linha[] }
+interface DisciplinaBloco { dis_nome: string; linhas: Linha[] }
+interface Aluno { aln_nome: string; aln_nr_matricula: string | null; disciplinas: DisciplinaBloco[] }
 interface Parametros { nome_entidade: string; msg_cab_secretaria: string | null; msg_cab_estado: string | null; logomarca_url: string | null; brasao_url: string | null }
 
 const props = defineProps<{
     parametros: Parametros | null;
-    filtros: { anl_ano: number; esc_nome: string; turma: string; disciplina: string; aluno: string | null };
+    filtros: { anl_ano: number; esc_nome: string; turma: string; disciplina: string | null; aluno: string | null };
     unidades: Unidade[];
     opcoes: Record<string, string>;
     alunos: Aluno[];
@@ -34,7 +35,9 @@ const COR: Record<string, string> = {
     nao_trabalha: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
-const temIndicadores = computed(() => props.alunos.some((a) => a.linhas.length));
+const temIndicadores = computed(() => props.alunos.some((a) => a.disciplinas.some((d) => d.linhas.length)));
+// Com "Todas as disciplinas", cada bloco do aluno ganha o nome da disciplina.
+const variasDisciplinas = computed(() => !props.filtros.disciplina);
 // Relatório mostra a descrição do termo (parametrizada em Termos da avaliação diagnóstica), não a sigla.
 const descricao = (k: string | null) => (k ? props.opcoes[k] ?? k : '—');
 const imprimir = () => window.print();
@@ -56,24 +59,27 @@ const imprimir = () => window.print();
                 <div class="dg-title">Avaliações por Diagnóstico — {{ filtros.anl_ano }}</div>
                 <div class="dg-meta">
                     <div><b>Turma:</b> {{ filtros.turma }}</div>
-                    <div><b>Disciplina:</b> {{ filtros.disciplina }}</div>
+                    <div><b>Disciplina:</b> {{ filtros.disciplina ?? 'Todas' }}</div>
                 </div>
 
                 <div v-if="!alunos.length" class="dg-vazio">Nenhum aluno encontrado.</div>
-                <div v-else-if="!temIndicadores" class="dg-vazio">Nenhum indicador cadastrado para esta disciplina/série.</div>
+                <div v-else-if="!temIndicadores" class="dg-vazio">Nenhum indicador cadastrado para a(s) disciplina(s) desta série.</div>
 
                 <template v-else>
                     <div v-for="(a, ai) in alunos" :key="ai" class="dg-aluno">
                         <div class="dg-aluno-nome">{{ a.aln_nome }}<span v-if="a.aln_nr_matricula"> · Mat. {{ a.aln_nr_matricula }}</span></div>
-                        <table class="dg-tbl">
+                        <table v-for="(d, di) in a.disciplinas" :key="di" class="dg-tbl">
                             <thead>
+                                <tr v-if="variasDisciplinas">
+                                    <th :colspan="unidades.length + 1" class="dg-dis">{{ d.dis_nome }}</th>
+                                </tr>
                                 <tr>
                                     <th class="dg-ind">Indicador</th>
                                     <th v-for="u in unidades" :key="u.uni_id" class="dg-per">{{ u.label }}</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="(l, li) in a.linhas" :key="li">
+                                <tr v-for="(l, li) in d.linhas" :key="li">
                                     <td class="dg-ind">{{ l.ind_descricao }}</td>
                                     <td v-for="(v, vi) in l.valores" :key="vi" class="dg-per">{{ descricao(v) }}</td>
                                 </tr>
@@ -100,13 +106,13 @@ const imprimir = () => window.print();
                     <strong>Ano Letivo:</strong> {{ filtros.anl_ano }}
                     · <strong>Escola:</strong> {{ filtros.esc_nome }}
                     · <strong>Turma:</strong> {{ filtros.turma }}
-                    · <strong>Disciplina:</strong> {{ filtros.disciplina }}
+                    · <strong>Disciplina:</strong> {{ filtros.disciplina ?? 'Todas' }}
                 </div>
                 <div class="mt-0.5 text-muted-foreground">Aluno: {{ filtros.aluno ?? 'Todos' }} · {{ alunos.length }} aluno(s)</div>
             </div>
 
             <div v-if="!alunos.length" class="rounded-xl border bg-card py-12 text-center text-muted-foreground">Nenhum aluno encontrado.</div>
-            <div v-else-if="!temIndicadores" class="rounded-xl border bg-card py-12 text-center text-muted-foreground">Nenhum indicador cadastrado para esta disciplina/série.</div>
+            <div v-else-if="!temIndicadores" class="rounded-xl border bg-card py-12 text-center text-muted-foreground">Nenhum indicador cadastrado para a(s) disciplina(s) desta série.</div>
 
             <div v-else class="space-y-5">
                 <div v-for="(a, ai) in alunos" :key="ai" class="overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -114,7 +120,8 @@ const imprimir = () => window.print();
                         <span class="font-semibold">{{ a.aln_nome }}</span>
                         <span v-if="a.aln_nr_matricula" class="text-xs text-muted-foreground">Mat. {{ a.aln_nr_matricula }}</span>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div v-for="(d, di) in a.disciplinas" :key="di" class="overflow-x-auto">
+                        <div v-if="variasDisciplinas" class="border-b bg-brand-50/60 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-brand-800 dark:bg-brand-950/30 dark:text-brand-200">{{ d.dis_nome }}</div>
                         <table class="w-full text-sm">
                             <thead class="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                                 <tr>
@@ -123,14 +130,14 @@ const imprimir = () => window.print();
                                 </tr>
                             </thead>
                             <tbody class="divide-y">
-                                <tr v-for="(l, li) in a.linhas" :key="li" class="hover:bg-muted/20">
+                                <tr v-for="(l, li) in d.linhas" :key="li" class="hover:bg-muted/20">
                                     <td class="px-3 py-1.5">{{ l.ind_descricao }}</td>
                                     <td v-for="(v, vi) in l.valores" :key="vi" class="px-2 py-1.5 text-center">
                                         <span v-if="v" :class="['inline-flex justify-center rounded px-2 py-0.5 text-xs font-semibold', COR[v]]">{{ descricao(v) }}</span>
                                         <span v-else class="text-muted-foreground">—</span>
                                     </td>
                                 </tr>
-                                <tr v-if="!a.linhas.length">
+                                <tr v-if="!d.linhas.length">
                                     <td :colspan="unidades.length + 1" class="px-4 py-6 text-center text-muted-foreground">Sem indicadores.</td>
                                 </tr>
                             </tbody>
@@ -168,6 +175,8 @@ const imprimir = () => window.print();
     .dg-tbl th, .dg-tbl td { border: 1px solid #000; padding: 2px 5px; }
     .dg-tbl thead th { background: #f0f0f0; text-align: center; font-size: 8.5pt; }
     .dg-tbl .dg-ind { text-align: left; }
+    .dg-tbl + .dg-tbl { margin-top: 4px; }
+    .dg-tbl thead th.dg-dis { background: #ddd; text-align: left; font-size: 9pt; }
     .dg-tbl .dg-per { width: 92px; text-align: center; font-size: 8pt; }
     .dg-tbl td.dg-ind { font-size: 8.5pt; }
 
