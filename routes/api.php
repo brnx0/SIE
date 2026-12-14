@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Diario\DiagnosticoController;
 use App\Http\Controllers\Api\V1\Diario\FrequenciaController;
 use App\Http\Controllers\Api\V1\Diario\NotasController;
 use App\Http\Controllers\Api\V1\Diario\ParecerController;
+use App\Http\Controllers\Api\V1\Diario\PlanoAnexosController;
 use App\Http\Controllers\Api\V1\Diario\PlanosController;
 use App\Http\Controllers\Api\V1\Diario\RelatoriosController;
 use Illuminate\Support\Facades\Route;
@@ -96,6 +97,12 @@ Route::prefix('v1')->group(function () {
                 Route::post('/', [PlanosController::class, 'store']);
                 Route::put('{plano}', [PlanosController::class, 'update']);
                 Route::delete('{plano}', [PlanosController::class, 'destroy']);
+
+                // Anexos (material de apoio): só o autor, nunca em plano aprovado.
+                // Envio em multipart (campo `anexos[]`); os limites vêm do model.
+                Route::post('{plano}/anexos', [PlanoAnexosController::class, 'store']);
+                Route::get('{plano}/anexos/{anexo}', [PlanoAnexosController::class, 'show']);
+                Route::delete('{plano}/anexos/{anexo}', [PlanoAnexosController::class, 'destroy']);
             });
 
             // Notas — avaliações e autosave por célula. As regras (soma ≤ 10,

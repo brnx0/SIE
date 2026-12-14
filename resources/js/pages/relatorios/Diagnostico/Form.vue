@@ -24,7 +24,7 @@ const { restaurar, salvar } = useFiltrosRelatorio('diagnostico', {
     anl_id: null as number | null,
     esc_id: null as number | null,
     tur_id: null as number | null,
-    dis_id: null as number | null,
+    dis_id: 0 as number, // 0 = todas
     aln_id: 0 as number,
 });
 const salvos = restaurar();
@@ -34,7 +34,7 @@ let restaurando = true;
 const anlId = ref<number | null>(salvos.anl_id ?? props.anosLetivos[0]?.anl_id ?? null);
 const escId = ref<number | null>(salvos.esc_id ?? props.userEscola?.esc_id ?? null);
 const turId = ref<number | null>(null);
-const disId = ref<number | null>(null);
+const disId = ref<number>(0); // 0 = todas
 const alnId = ref<number>(0); // 0 = todos
 
 const turmas = ref<Turma[]>([]);
@@ -50,7 +50,7 @@ const getJson = async (url: string) => {
 
 async function loadTurmas() {
     turmas.value = []; disciplinas.value = []; alunos.value = [];
-    turId.value = null; disId.value = null; alnId.value = 0;
+    turId.value = null; disId.value = 0; alnId.value = 0;
     if (!anlId.value || !escId.value) return;
     carregandoTurmas.value = true;
     try {
@@ -60,7 +60,7 @@ async function loadTurmas() {
 
 async function loadDaTurma() {
     disciplinas.value = []; alunos.value = [];
-    disId.value = null; alnId.value = 0;
+    disId.value = 0; alnId.value = 0;
     if (!turId.value) return;
     [disciplinas.value, alunos.value] = await Promise.all([
         getJson(`/relatorios/diagnostico/disciplinas?tur_id=${turId.value}`),
@@ -89,19 +89,20 @@ watch(turId, () => { if (!restaurando) loadDaTurma(); });
 const itemsAno = computed(() => props.anosLetivos.map((a) => ({ id: a.anl_id, label: String(a.anl_ano) })));
 const itemsEscola = computed(() => props.escolas.map((e) => ({ id: e.esc_id, label: e.esc_nome })));
 const itemsTurma = computed(() => turmas.value.map((t) => ({ id: t.tur_id, label: trim(`${t.ser_nome ? t.ser_nome + ' - ' : ''}${t.tur_nome}`) })));
-const itemsDisciplina = computed(() => disciplinas.value.map((d) => ({ id: d.dis_id, label: d.dis_nome })));
+const itemsDisciplina = computed(() => [{ id: 0, label: 'Todas as disciplinas' }, ...disciplinas.value.map((d) => ({ id: d.dis_id, label: d.dis_nome }))]);
 const itemsAluno = computed(() => [{ id: 0, label: 'Todos os alunos' }, ...alunos.value.map((a) => ({ id: a.aln_id, label: a.aln_nome }))]);
 
 function trim(s: string) { return s.trim(); }
 
 function gerar() {
-    if (!anlId.value || !escId.value || !turId.value || !disId.value) return;
+    if (!anlId.value || !escId.value || !turId.value) return;
     salvar({
         anl_id: anlId.value, esc_id: escId.value, tur_id: turId.value,
         dis_id: disId.value, aln_id: alnId.value,
     });
     gerando.value = true;
-    const params: Record<string, number> = { anl_id: anlId.value, esc_id: escId.value, tur_id: turId.value, dis_id: disId.value };
+    const params: Record<string, number> = { anl_id: anlId.value, esc_id: escId.value, tur_id: turId.value };
+    if (disId.value) params.dis_id = disId.value;
     if (alnId.value) params.aln_id = alnId.value;
     router.get('/relatorios/diagnostico/gerar', params, { preserveScroll: true, onFinish: () => { gerando.value = false; } });
 }
@@ -115,7 +116,7 @@ function gerar() {
                 <Stethoscope class="size-5 text-brand-600" /> Avaliações por Diagnóstico
             </h1>
             <p class="mb-6 text-sm text-muted-foreground">
-                Por turma e disciplina, agrupado por aluno e ordenado por indicador — mostra a opção atribuída em <strong>cada período</strong>. Deixe o aluno em <strong>Todos</strong> para gerar a turma inteira.
+                Por turma, agrupado por aluno e disciplina e ordenado por indicador — mostra a opção atribuída em <strong>cada período</strong>. Deixe disciplina e aluno em <strong>Todos</strong> para gerar a turma inteira.
             </p>
 
             <div class="grid items-start gap-4 rounded-xl border bg-card p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -132,15 +133,15 @@ function gerar() {
                     <LocalCombobox v-model="turId" :items="itemsTurma" :placeholder="carregandoTurmas ? 'Carregando...' : (itemsTurma.length ? 'Selecione a turma...' : 'Nenhuma turma')" />
                 </div>
                 <div class="grid gap-1.5">
-                    <FormLabel :required="true">Disciplina</FormLabel>
-                    <LocalCombobox v-model="disId" :items="itemsDisciplina" :placeholder="!turId ? 'Selecione a turma primeiro' : (itemsDisciplina.length ? 'Selecione a disciplina...' : 'Nenhuma disciplina')" />
+                    <FormLabel>Disciplina</FormLabel>
+                    <LocalCombobox v-model="disId" :items="itemsDisciplina" :placeholder="!turId ? 'Selecione a turma primeiro' : 'Todas as disciplinas'" />
                 </div>
                 <div class="grid gap-1.5">
                     <FormLabel>Aluno</FormLabel>
                     <LocalCombobox v-model="alnId" :items="itemsAluno" :placeholder="!turId ? 'Selecione a turma primeiro' : 'Todos os alunos'" />
                 </div>
                 <div class="flex items-end justify-end">
-                    <Button :disabled="!anlId || !escId || !turId || !disId || gerando" class="bg-brand-600 text-white hover:bg-brand-700" @click="gerar">
+                    <Button :disabled="!anlId || !escId || !turId || gerando" class="bg-brand-600 text-white hover:bg-brand-700" @click="gerar">
                         <Loader2 v-if="gerando" class="mr-1 size-4 animate-spin" /> Gerar Relatório
                     </Button>
                 </div>

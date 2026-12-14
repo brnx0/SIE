@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Diario;
 
 use App\Http\Controllers\Controller;
+use App\Models\Diario\DiarioPlanoAnexo;
 use App\Models\Diario\DiarioPlanoAula;
 use App\Models\Diario\DiarioPlanoIndicador;
 use App\Models\Turma\Turma;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -92,6 +94,9 @@ class PlanosController extends Controller
             'dpa_esc_id'                   => (int) $plano->dpa_esc_id,
             'dpa_anl_id'                   => (int) $plano->dpa_anl_id,
             'indicadores'                  => $indicadores,
+            // Material de apoio (só consulta; não entra no PDF) + limites de envio.
+            'anexos'                       => PlanoAnexosController::lista($plano),
+            'anexos_regras'                => PlanoAnexosController::regras($plano),
             // Retorno da coordenação — somente leitura para o professor.
             'validacao'                    => [
                 'observacao'  => $plano->dpa_obs_coordenador,
@@ -159,10 +164,16 @@ class PlanosController extends Controller
             'Plano só pode ser excluído enquanto estiver pendente.',
         );
 
+        // Os anexos saem pelo cascade do banco (sem evento do model): guarda os
+        // caminhos para apagar os arquivos só se a exclusão do plano der certo.
+        $arquivos = $plano->anexos()->pluck('dax_caminho')->all();
+
         DB::transaction(function () use ($plano) {
             DiarioPlanoIndicador::where('dpi_dpa_id', $plano->dpa_id)->delete();
             $plano->forceDelete();
         });
+
+        Storage::disk(DiarioPlanoAnexo::DISCO)->delete($arquivos);
 
         return response()->json(['ok' => true]);
     }
