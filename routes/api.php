@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\V1\Diario\ParecerController;
 use App\Http\Controllers\Api\V1\Diario\PlanoAnexosController;
 use App\Http\Controllers\Api\V1\Diario\PlanosController;
 use App\Http\Controllers\Api\V1\Diario\RelatoriosController;
+use App\Http\Controllers\Interno\FotoAlunoController;
+use App\Http\Middleware\TokenServicoFacialhub;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -171,4 +173,10 @@ Route::prefix('v1')->group(function () {
             });
         });
     });
+});
+
+// ---- Interno (servidor-a-servidor, token de serviço do FacialHub) ----
+Route::prefix('interno')->middleware(TokenServicoFacialhub::class)->group(function () {
+    Route::post('alunos/fotos', [FotoAlunoController::class, 'lote']);
+    Route::get('alunos/{aln_id}/foto', [FotoAlunoController::class, 'show'])->whereNumber('aln_id');
 });

@@ -45,4 +45,9 @@ return [
         'user_agent' => env('NOMINATIM_USER_AGENT', 'SIE-Matricula/1.0 (transporte escolar)'),
     ],
 
+    // Token do FacialHub para o endpoint interno de fotos (vazio = desligado).
+    'facialhub' => [
+        'token' => env('FACIALHUB_SERVICE_TOKEN'),
+    ],
+
 ];
